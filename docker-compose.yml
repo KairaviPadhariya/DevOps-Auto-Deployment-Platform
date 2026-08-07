@@ -1,0 +1,26 @@
+version: "3.9"
+
+services:
+  webhook-service:
+    build: ./webhook_service
+    ports:
+      - "8001:8001"
+    environment:
+      - DB_PATH=/data/platform.db
+      - GITHUB_WEBHOOK_SECRET=${GITHUB_WEBHOOK_SECRET:-changeme}
+      - ML_SERVICE_URL=http://ml-service:8002
+    volumes:
+      - ./db:/data
+    depends_on:
+      - ml-service
+
+  ml-service:
+    build: ./ml_service
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./ml_service:/app
+
+# Note: Kubernetes deployment (Minikube/k3s) runs separately, not inside
+# this compose file — it's the target environment the pipeline deploys
+# *into*, not a service of the platform itself.

@@ -1,0 +1,104 @@
+"""
+Webhook Service — Phase 1
+Receives GitHub push webhooks, verifies the signature, checks for a
+Dockerfile, records the pipeline run, and hands off to the pipeline engine.
+
+Run: uvicorn app:app --reload --port 8001
+"""
+import hashlib
+import hmac
+import os
+import sqlite3
+from datetime import datetime
+
+from fastapi import FastAPI, Request, HTTPException
+
+app = FastAPI(title="Webhook Service")
+
+DB_PATH = os.getenv("DB_PATH", "../db/platform.db")
+WEBHOOK_SECRET = os.getenv("GITHUB_WEBHOOK_SECRET", "changeme")
+
+
+def verify_signature(payload_body: bytes, signature_header: str) -> bool:
+    """Verify GitHub's HMAC-SHA256 webhook signature (NFR: Security)."""
+    if not signature_header:
+        return False
+    expected = "sha256=" + hmac.new(
+        WEBHOOK_SECRET.encode(), payload_body, hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(expected, signature_header)
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+@app.post("/webhook/github")
+async def github_webhook(request: Request):
+    body = await request.body()
+    signature = request.headers.get("X-Hub-Signature-256", "")
+
+    if not verify_signature(body, signature):
+        raise HTTPException(status_code=401, detail="Invalid signature")
+
+    payload = await request.json()
+    event_type = request.headers.get("X-GitHub-Event")
+
+    if event_type != "push":
+        return {"status": "ignored", "reason": f"event type {event_type} not handled"}
+
+    repo_url = payload["repository"]["clone_url"]
+    commit_sha = payload["after"]
+    commit_message = payload["head_commit"]["message"] if payload.get("head_commit") else ""
+    pushed_at = datetime.utcnow().isoformat()
+
+    conn = get_db()
+    cur = conn.cursor()
+    repo_row = cur.execute(
+        "SELECT id FROM repositories WHERE github_url = ?", (repo_url,)
+    ).fetchone()
+
+    if repo_row is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Repository not connected")
+
+    cur.execute(
+        """INSERT INTO pipeline_runs
+           (repository_id, commit_sha, commit_message, pushed_at, build_status)
+           VALUES (?, ?, ?, ?, 'pending')""",
+        (repo_row["id"], commit_sha, commit_message, pushed_at),
+    )
+    run_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+
+    # Phase 1: hand off to the pipeline engine (sync call here; use a queue
+    # like Celery/RQ once this needs to scale past demo size).
+    # from pipeline_engine.pipeline import run_pipeline
+    # run_pipeline(run_id)
+
+    return {"status": "accepted", "pipeline_run_id": run_id}
+
+
+@app.post("/repositories/connect")
+async def connect_repository(github_url: str):
+    """Registers a new repo: checks for a Dockerfile, stores it, sets up
+    a webhook secret. See SRS Use Case 11.1."""
+    # Phase 1 stub — real version should clone/inspect the repo via GitHub API
+    # to confirm a Dockerfile exists before registering.
+    import secrets
+
+    secret = secrets.token_hex(20)
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        """INSERT INTO repositories (name, github_url, webhook_secret, has_dockerfile)
+           VALUES (?, ?, ?, ?)""",
+        (github_url.rstrip("/").split("/")[-1], github_url, secret, 1),
+    )
+    conn.commit()
+    repo_id = cur.lastrowid
+    conn.close()
+    return {"status": "connected", "repository_id": repo_id, "webhook_secret": secret}
