@@ -11,7 +11,12 @@ import os
 import sqlite3
 from datetime import datetime
 
-from fastapi import FastAPI, Request, HTTPException
+import sys
+
+from fastapi import BackgroundTasks, FastAPI, Request, HTTPException
+
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "pipeline_engine"))
+from pipeline import run_pipeline  # noqa: E402
 
 app = FastAPI(title="Webhook Service")
 
@@ -36,7 +41,7 @@ def get_db():
 
 
 @app.post("/webhook/github")
-async def github_webhook(request: Request):
+async def github_webhook(request: Request, background_tasks: BackgroundTasks):
     body = await request.body()
     signature = request.headers.get("X-Hub-Signature-256", "")
 
@@ -74,10 +79,17 @@ async def github_webhook(request: Request):
     conn.commit()
     conn.close()
 
-    # Phase 1: hand off to the pipeline engine (sync call here; use a queue
-    # like Celery/RQ once this needs to scale past demo size).
-    # from pipeline_engine.pipeline import run_pipeline
-    # run_pipeline(run_id)
+    # Runs in the background so GitHub gets an immediate 200 response
+    # (GitHub times out webhook deliveries after 10s). For real scale,
+    # swap BackgroundTasks for a queue like Celery/RQ.
+    def _safe_run_pipeline(rid):
+        try:
+            run_pipeline(rid)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+
+    background_tasks.add_task(_safe_run_pipeline, run_id)
 
     return {"status": "accepted", "pipeline_run_id": run_id}
 
