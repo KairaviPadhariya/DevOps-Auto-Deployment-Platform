@@ -14,7 +14,9 @@ import time
 
 import requests
 
-DB_PATH = os.getenv("DB_PATH", "../db/platform.db")
+from pipeline_engine import k8s_deploy
+
+DB_PATH = os.getenv("DB_PATH", "db/platform.db")
 ML_SERVICE_URL = os.getenv("ML_SERVICE_URL", "http://localhost:8002")
 WORKDIR = os.getenv("PIPELINE_WORKDIR", "/tmp/pipeline_runs")
 
@@ -35,7 +37,7 @@ def run_pipeline(run_id: int):
     conn = get_db()
     cur = conn.cursor()
     run = cur.execute(
-        """SELECT pr.*, r.github_url, r.name as repo_name
+        """SELECT pr.*, r.github_url, r.name as repo_name, r.k8s_namespace
            FROM pipeline_runs pr JOIN repositories r ON pr.repository_id = r.id
            WHERE pr.id = ?""",
         (run_id,),
@@ -111,8 +113,8 @@ def run_pipeline(run_id: int):
         # 5. Deploy if risk is acceptable (threshold is a starting point —
         # tune this once you have real data)
         RISK_THRESHOLD = 0.7
-        if risk["risk_score"] < RISK_THRESHOLD:
-            _deploy(cur, conn, run_id, image_tag)
+        if float(risk["risk_score"]) < RISK_THRESHOLD:
+            _deploy(cur, conn, run_id, image_tag, run["repo_name"], run["k8s_namespace"])
         else:
             print(f"Run {run_id}: risk score {risk['risk_score']} too high, blocking deploy")
 
@@ -158,7 +160,7 @@ def _simulate_build_and_test(cur, run, run_id):
 
 def _refetch_run(cur, run_id):
     return cur.execute(
-        """SELECT pr.*, r.github_url, r.name as repo_name
+        """SELECT pr.*, r.github_url, r.name as repo_name, r.k8s_namespace
            FROM pipeline_runs pr JOIN repositories r ON pr.repository_id = r.id
            WHERE pr.id = ?""",
         (run_id,),
@@ -185,10 +187,12 @@ def _get_risk_score(run, build_time_sec):
         return {"risk_score": 0.5, "explanation": {"fallback": "ml_service_unreachable"}}
 
 
-def _deploy(cur, conn, run_id, image_tag):
-    """Deploys the image into the repo's own K8s namespace.
-    In DEMO_MODE this just records the deployment as live — swap in real
-    kubectl calls once Minikube/k3s integration (Phase 2) is finished."""
+def _deploy(cur, conn, run_id, image_tag, app_name, namespace):
+    """Deploys the image into the repo's own K8s namespace (Phase 2,
+    Week 5). In DEMO_MODE this just records the deployment as live so a
+    live demo doesn't depend on a running cluster. Outside DEMO_MODE it
+    applies real manifests via kubectl and only marks the deployment
+    'live' once the rollout is actually healthy."""
     cur.execute(
         "INSERT INTO deployments (pipeline_run_id, status, image_tag) VALUES (?, 'deploying', ?)",
         (run_id, image_tag),
@@ -198,12 +202,19 @@ def _deploy(cur, conn, run_id, image_tag):
 
     if DEMO_MODE:
         time.sleep(0.5)
+        cur.execute("UPDATE deployments SET status = 'live' WHERE id = ?", (deployment_id,))
     else:
-        pass
-        # Example kubectl-based deploy (uncomment/adapt once cluster is ready):
-        # _sh(f"kubectl set image deployment/app app={image_tag} -n {namespace}")
+        try:
+            k8s_deploy.apply_deployment(namespace, app_name, image_tag)
+            healthy = k8s_deploy.check_rollout_health(namespace, app_name)
+            new_status = "live" if healthy else "failed"
+        except RuntimeError as e:
+            print(f"Deployment {deployment_id} failed: {e}")
+            new_status = "failed"
+        cur.execute(
+            "UPDATE deployments SET status = ? WHERE id = ?", (new_status, deployment_id)
+        )
 
-    cur.execute("UPDATE deployments SET status = 'live' WHERE id = ?", (deployment_id,))
     conn.commit()
     return deployment_id
 

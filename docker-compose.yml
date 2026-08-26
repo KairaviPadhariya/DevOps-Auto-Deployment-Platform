@@ -21,6 +21,25 @@ services:
     volumes:
       - ./ml_service:/app
 
+  # Phase 4 (Week 6): monitoring stack. Prometheus scrapes the Minikube
+  # cluster (see monitoring_service/prometheus.yml); Grafana is optional,
+  # for visualizing metrics while the real dashboard (Phase 6) is built.
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring_service/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
+
 # Note: Kubernetes deployment (Minikube/k3s) runs separately, not inside
 # this compose file — it's the target environment the pipeline deploys
 # *into*, not a service of the platform itself.
