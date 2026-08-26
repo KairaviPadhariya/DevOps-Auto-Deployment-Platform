@@ -6,6 +6,7 @@ asks the ML service for a risk score, then deploys (or blocks) accordingly.
 This is a starting skeleton — fill in real docker/kubectl calls once
 Minikube/k3s is set up locally.
 """
+from anyio import run
 import os
 import shutil
 import sqlite3
@@ -71,7 +72,7 @@ def run_pipeline(run_id: int):
                 conn.commit()
                 return
 
-            image_tag = f"{run['repo_name']}:{run['commit_sha'][:8]}"
+            image_tag = f"{run['repo_name'].lower()}:{run['commit_sha'][:8]}"            
             build_start = time.time()
             _sh(f"docker build -t {image_tag} .", cwd=repo_dir)
             build_time = time.time() - build_start
@@ -113,7 +114,9 @@ def run_pipeline(run_id: int):
         # 5. Deploy if risk is acceptable (threshold is a starting point —
         # tune this once you have real data)
         RISK_THRESHOLD = 0.7
-        if float(risk["risk_score"]) < RISK_THRESHOLD:
+        raw_score = risk["risk_score"]
+        score = raw_score if isinstance(raw_score, (int, float)) else 0.5
+        if float(score) < RISK_THRESHOLD:
             _deploy(cur, conn, run_id, image_tag, run["repo_name"], run["k8s_namespace"])
         else:
             print(f"Run {run_id}: risk score {risk['risk_score']} too high, blocking deploy")
@@ -154,7 +157,7 @@ def _simulate_build_and_test(cur, run, run_id):
          lines_added, lines_deleted, files_changed, run_id),
     )
 
-    image_tag = f"{run['repo_name']}:{run['commit_sha'][:8]}-demo"
+    image_tag = f"{run['repo_name'].lower()}:{run['commit_sha'][:8]}-demo"
     return image_tag, build_time, tests_passed
 
 
@@ -167,7 +170,7 @@ def _refetch_run(cur, run_id):
     ).fetchone()
 
 
-def _get_risk_score(run, build_time_sec):
+def _get_risk_score(run, build_time_sec) -> dict[str, float | dict]:
     """Calls the ML service. Falls back to medium risk (0.5) if the
     service is unreachable — required by SRS NFR: Reliability."""
     features = {

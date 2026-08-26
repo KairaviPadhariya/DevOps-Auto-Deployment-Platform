@@ -20,17 +20,23 @@ from pipeline_engine.pipeline import run_pipeline
 app = FastAPI(title="Webhook Service")
 
 DB_PATH = os.getenv("DB_PATH", "db/platform.db")
-WEBHOOK_SECRET = os.getenv("GITHUB_WEBHOOK_SECRET", "changeme")
 
-def verify_signature(payload_body: bytes, signature_header: str) -> bool:
-    """Verify GitHub's HMAC-SHA256 webhook signature (NFR: Security)."""
+def verify_signature(
+    payload_body: bytes,
+    signature_header: str,
+    webhook_secret: str
+) -> bool:
+    """Verify GitHub's HMAC-SHA256 webhook signature."""
     if not signature_header:
         return False
-    expected = "sha256=" + hmac.new(
-        WEBHOOK_SECRET.encode(), payload_body, hashlib.sha256
-    ).hexdigest()
-    return hmac.compare_digest(expected, signature_header)
 
+    expected = "sha256=" + hmac.new(
+        webhook_secret.encode(),
+        payload_body,
+        hashlib.sha256
+    ).hexdigest()
+
+    return hmac.compare_digest(expected, signature_header)
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
@@ -43,25 +49,46 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
     body = await request.body()
     signature = request.headers.get("X-Hub-Signature-256", "")
 
-    if not verify_signature(body, signature):
-        raise HTTPException(status_code=401, detail="Invalid signature")
-
     payload = await request.json()
-    event_type = request.headers.get("X-GitHub-Event")
-
-    if event_type != "push":
-        return {"status": "ignored", "reason": f"event type {event_type} not handled"}
 
     repo_url = payload["repository"]["clone_url"]
-    commit_sha = payload["after"]
-    commit_message = payload["head_commit"]["message"] if payload.get("head_commit") else ""
-    pushed_at = datetime.utcnow().isoformat()
 
     conn = get_db()
     cur = conn.cursor()
+
     repo_row = cur.execute(
-        "SELECT id FROM repositories WHERE github_url = ?", (repo_url,)
+        "SELECT id, webhook_secret FROM repositories WHERE github_url = ?",
+        (repo_url,)
     ).fetchone()
+
+    if not repo_row:
+        conn.close()
+        raise HTTPException(
+            status_code=404,
+            detail="Repository not registered"
+        )
+
+    webhook_secret = repo_row["webhook_secret"]
+
+    if not verify_signature(body, signature, webhook_secret):
+        conn.close()
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid signature"
+        )
+
+    event_type = request.headers.get("X-GitHub-Event")
+
+    if event_type != "push":
+        conn.close()
+        return {
+            "status": "ignored",
+            "reason": f"event type {event_type} not handled"
+        }
+
+    commit_sha = payload["after"]
+    commit_message = payload["head_commit"]["message"] if payload.get("head_commit") else ""
+    pushed_at = datetime.utcnow().isoformat()
 
     if repo_row is None:
         conn.close()
