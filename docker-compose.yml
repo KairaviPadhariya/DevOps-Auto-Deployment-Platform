@@ -29,7 +29,7 @@ services:
     ports:
       - "9090:9090"
     volumes:
-      - ./monitoring_service/prometheus.yml:/etc/prometheus/prometheus.yml
+      - /monitoring_service:/etc/prometheus
 
   grafana:
     image: grafana/grafana:latest

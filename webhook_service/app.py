@@ -113,6 +113,21 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
         except Exception:
             import traceback
             traceback.print_exc()
+            # Ensure the pipeline run is marked as failed in the DB
+            # even if run_pipeline's own error handling somehow missed it
+            try:
+                import sqlite3 as _sqlite3
+                _conn = _sqlite3.connect(os.getenv("DB_PATH", "db/platform.db"))
+                _cur = _conn.cursor()
+                _cur.execute(
+                    "UPDATE pipeline_runs SET build_status = 'failed' "
+                    "WHERE id = ? AND build_status = 'running'",
+                    (rid,),
+                )
+                _conn.commit()
+                _conn.close()
+            except Exception:
+                traceback.print_exc()
 
     background_tasks.add_task(_safe_run_pipeline, run_id)
 
