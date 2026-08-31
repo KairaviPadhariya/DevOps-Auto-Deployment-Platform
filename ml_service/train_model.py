@@ -39,12 +39,15 @@ def generate_synthetic_data(n=2000, seed=42):
 
     # Rough synthetic rule: big, low-test-coverage, terse-message changes
     # are riskier. This is just to bootstrap the pipeline — retrain on
-    # real outcomes as soon as you have them.
+    # real outcomes as soon as you have them. Coefficients tuned so the
+    # failure rate lands around ~30% (a real dataset is rarely this
+    # balanced, but a 1-2% rate gives a degenerate baseline model that's
+    # not useful for a demo).
     risk_logit = (
-        0.01 * lines_added + 0.015 * lines_deleted + 0.2 * files_changed
-        - 3 * test_pass_rate - 0.01 * commit_message_length
+        0.02 * lines_added + 0.025 * lines_deleted + 0.35 * files_changed
+        - 4 * test_pass_rate - 0.015 * commit_message_length
     )
-    prob_fail = 1 / (1 + np.exp(-(risk_logit - 2)))
+    prob_fail = 1 / (1 + np.exp(-(risk_logit - 0.6)))
     deploy_failed = (rng.random(n) < prob_fail).astype(int)
 
     return pd.DataFrame({
