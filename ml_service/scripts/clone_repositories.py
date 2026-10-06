@@ -4,7 +4,7 @@ import re
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 REPO_FILE = BASE_DIR / "scripts" / "repositories.txt"
-RAW_DIR = BASE_DIR / "data" / "raw"
+CLONED_DIR = BASE_DIR / "data" / "cloned"
 
 
 def get_repo_name(url: str) -> str:
@@ -20,7 +20,7 @@ def get_repo_name(url: str) -> str:
 
 def clone_repository(url: str):
     repo_name = get_repo_name(url)
-    destination = RAW_DIR / repo_name
+    destination = CLONED_DIR / repo_name
 
     if destination.exists():
         print(f"[SKIP] Already exists: {repo_name}")
@@ -42,7 +42,7 @@ def clone_repository(url: str):
 
 
 def main():
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    CLONED_DIR.mkdir(parents=True, exist_ok=True)
 
     if not REPO_FILE.exists():
         print(f"Repository list not found: {REPO_FILE}")

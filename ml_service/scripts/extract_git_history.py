@@ -5,9 +5,9 @@ import re
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
-PROCESSED_DIR = BASE_DIR / "data" / "processed"
+CLONED_DIR = BASE_DIR / "data" / "cloned"
 
-OUTPUT_FILE = PROCESSED_DIR / "git_history.csv"
+OUTPUT_FILE = RAW_DIR / "git_history.csv"
 
 
 def run_git(repo_path, args):
@@ -270,13 +270,13 @@ def process_repository(repo_path):
 
 def main():
 
-    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
 
     all_rows = []
 
     repositories = [
         path
-        for path in RAW_DIR.iterdir()
+        for path in CLONED_DIR.iterdir()
         if path.is_dir() and (path / ".git").exists()
     ]
 
