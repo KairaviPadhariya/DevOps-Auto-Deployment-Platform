@@ -1,7 +1,377 @@
 ﻿repository,owner,github_repo,commit_hash,run_id,workflow_id,workflow_name,event,branch,status,conclusion,run_attempt,started_at,updated_at,duration_seconds
+-nodejs-demo-app,khaleeluddin9912,-nodejs-demo-app,23607462be60e7160eef8954f9fec623671960ae,17740656213,154452391,Node.js CI/CD Pipeline,push,main,completed,success,1,2025-09-15T16:57:21Z,2025-09-15T16:57:48Z,27.0
+-nodejs-demo-app,khaleeluddin9912,-nodejs-demo-app,8742ea8e23135e12bbb9fd0a40e637993d9a03de,17740652047,154452391,Node.js CI/CD Pipeline,push,main,completed,success,1,2025-09-15T16:57:09Z,2025-09-15T16:57:42Z,33.0
+-nodejs-demo-app,khaleeluddin9912,-nodejs-demo-app,790e5e87bd577c4660fca52a9331162415658895,17740648138,154452391,Node.js CI/CD Pipeline,push,main,completed,success,1,2025-09-15T16:56:58Z,2025-09-15T16:57:34Z,36.0
+-nodejs-demo-app,khaleeluddin9912,-nodejs-demo-app,c8b912234681720b60f665f26864ff9dff765886,17740641230,154452391,Node.js CI/CD Pipeline,push,main,completed,success,1,2025-09-15T16:56:37Z,2025-09-15T16:57:12Z,35.0
+-nodejs-demo-app,khaleeluddin9912,-nodejs-demo-app,66372c16743b2f086976b08f73ddddabec445beb,17740635376,154452391,Node.js CI/CD Pipeline,push,main,completed,success,1,2025-09-15T16:56:22Z,2025-09-15T16:56:57Z,35.0
+-nodejs-demo-app,khaleeluddin9912,-nodejs-demo-app,673d6f43bc9c8995904a1b333e11c98877bfe6aa,17740630893,154452391,Node.js CI/CD Pipeline,push,main,completed,success,1,2025-09-15T16:56:10Z,2025-09-15T16:56:45Z,35.0
+-nodejs-demo-app,khaleeluddin9912,-nodejs-demo-app,79dd3c4fd584f814e9f953f8554d04423ac9abac,17740625920,154452391,Node.js CI/CD Pipeline,push,main,completed,success,1,2025-09-15T16:55:56Z,2025-09-15T16:56:46Z,50.0
+-nodejs-demo-app,khaleeluddin9912,-nodejs-demo-app,af96397b6dcc0e8a65b9878df2695301bf352c96,17740620481,154452391,Node.js CI/CD Pipeline,push,main,completed,success,1,2025-09-15T16:55:40Z,2025-09-15T16:56:15Z,35.0
+-nodejs-demo-app,khaleeluddin9912,-nodejs-demo-app,4f5ab60f4c3f850948eba9960f7e563e0a745041,17740613817,154452391,Node.js CI/CD Pipeline,push,main,completed,success,1,2025-09-15T16:55:21Z,2025-09-15T16:56:01Z,40.0
 CI-CD_EKS-GitHub_Actions,NotHarshhaa,CI-CD_EKS-GitHub_Actions,c83c2739ba8385db73508b7a31852fc7aa64918e,22019646278,192152003,CI Pipeline,push,master,completed,failure,1,2026-02-14T15:13:55Z,2026-02-14T15:14:07Z,12.0
 CI-CD_EKS-GitHub_Actions,NotHarshhaa,CI-CD_EKS-GitHub_Actions,c83c2739ba8385db73508b7a31852fc7aa64918e,22019646263,234327777,Production CD Pipeline,push,master,completed,failure,1,2026-02-14T15:13:55Z,2026-02-14T15:14:03Z,8.0
 CI-CD_EKS-GitHub_Actions,NotHarshhaa,CI-CD_EKS-GitHub_Actions,c83c2739ba8385db73508b7a31852fc7aa64918e,22019646110,234327778,.github/workflows/deployment.yml,push,master,completed,failure,1,2026-02-14T15:13:54Z,2026-02-14T15:13:54Z,0.0
+Dockerfile,webdevops,Dockerfile,cd9dd42cac995af1aa52e84da5dfd3ca9c122a42,37889139584,224999268,build,schedule,master,completed,failure,1,2026-10-09T05:33:29Z,2026-10-09T06:14:40Z,2471.0
+Dockerfile,webdevops,Dockerfile,cd9dd42cac995af1aa52e84da5dfd3ca9c122a42,37732629026,224999268,build,schedule,master,completed,success,1,2026-10-08T05:29:27Z,2026-10-08T06:10:36Z,2469.0
+Dockerfile,webdevops,Dockerfile,cd9dd42cac995af1aa52e84da5dfd3ca9c122a42,37575827138,224999268,build,schedule,master,completed,success,1,2026-10-07T05:20:33Z,2026-10-07T05:59:55Z,2362.0
+Dockerfile,webdevops,Dockerfile,cd9dd42cac995af1aa52e84da5dfd3ca9c122a42,37420381568,224999268,build,schedule,master,completed,success,1,2026-10-06T05:48:30Z,2026-10-06T06:30:36Z,2526.0
+Dockerfile,webdevops,Dockerfile,cd9dd42cac995af1aa52e84da5dfd3ca9c122a42,37265957406,224999268,build,schedule,master,completed,success,1,2026-10-05T05:01:16Z,2026-10-05T05:41:54Z,2438.0
+Dockerfile,webdevops,Dockerfile,cd9dd42cac995af1aa52e84da5dfd3ca9c122a42,37179458546,224999268,build,schedule,master,completed,success,1,2026-10-04T05:17:32Z,2026-10-04T05:57:16Z,2384.0
+Dockerfile,webdevops,Dockerfile,cd9dd42cac995af1aa52e84da5dfd3ca9c122a42,37097594598,224999268,build,schedule,master,completed,failure,1,2026-10-03T04:45:23Z,2026-10-03T05:26:00Z,2437.0
+Dockerfile,webdevops,Dockerfile,cd9dd42cac995af1aa52e84da5dfd3ca9c122a42,37012037500,224999268,build,push,master,completed,success,1,2026-10-02T13:17:43Z,2026-10-02T13:59:04Z,2481.0
+Dockerfile,webdevops,Dockerfile,a8cffc75106b2c1c56d83cd2839b06224a09d682,37004495366,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,success,1,2026-10-02T12:03:54Z,2026-10-02T12:39:31Z,2137.0
+Dockerfile,webdevops,Dockerfile,5489827a8aeafd11cfec45916b4ffd6e60b58f31,36994302542,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,success,3,2026-10-02T10:56:42Z,2026-10-02T10:59:19Z,157.0
+Dockerfile,webdevops,Dockerfile,4905d526db4921aac5d2bb7ca6beb0778dfa324d,36976506373,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-02T07:02:36Z,2026-10-02T07:39:40Z,2224.0
+Dockerfile,webdevops,Dockerfile,d786a2b04aa5d99e9d93f0018b36d5f065547d10,36971307297,224999268,build,push,master,completed,success,2,2026-10-02T07:02:06Z,2026-10-02T07:23:35Z,1289.0
+Dockerfile,webdevops,Dockerfile,2021f8df5acffb4ef4e98edb7f72161fd33e49d9,36967131558,224999268,build,schedule,master,completed,success,2,2026-10-02T06:58:32Z,2026-10-02T07:30:30Z,1918.0
+Dockerfile,webdevops,Dockerfile,0b03df6b17ef529f653151b0ba8841b4f9b7477c,36920596225,224999268,build,pull_request,copilot/fix-regression-pr-576,completed,success,1,2026-10-01T20:18:24Z,2026-10-01T20:53:29Z,2105.0
+Dockerfile,webdevops,Dockerfile,2021f8df5acffb4ef4e98edb7f72161fd33e49d9,36908581918,308545445,Running Copilot cloud agent,dynamic,copilot/580-rebate-on-current-master,completed,success,1,2026-10-01T18:40:28Z,2026-10-01T18:42:05Z,97.0
+Dockerfile,webdevops,Dockerfile,2021f8df5acffb4ef4e98edb7f72161fd33e49d9,36905086887,224999268,build,push,master,completed,success,1,2026-10-01T18:12:18Z,2026-10-01T18:55:53Z,2615.0
+Dockerfile,webdevops,Dockerfile,f69009bb7e10f27a171c732a3c3db117be9345c8,36877340774,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,success,1,2026-10-01T14:34:02Z,2026-10-01T15:48:34Z,4472.0
+Dockerfile,webdevops,Dockerfile,f9928378d93b93e8498f2063ec1e2834b5192f34,36875307799,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:18:29Z,2026-10-01T18:12:16Z,14027.0
+Dockerfile,webdevops,Dockerfile,0377fe5666faf23b2f6ef8a82f3b1f33aa6946a9,36875108202,308545445,Running Copilot cloud agent,dynamic,copilot/fix-docker-image-relationship,completed,success,1,2026-10-01T14:16:58Z,2026-10-01T14:19:52Z,174.0
+Dockerfile,webdevops,Dockerfile,0377fe5666faf23b2f6ef8a82f3b1f33aa6946a9,36873876556,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:07:28Z,2026-10-01T18:12:16Z,14688.0
+Dockerfile,webdevops,Dockerfile,0377fe5666faf23b2f6ef8a82f3b1f33aa6946a9,36873872286,224999268,build,push,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:07:26Z,2026-10-01T18:12:16Z,14690.0
+Dockerfile,webdevops,Dockerfile,595ba629893700f403da1247065359cc80be268a,36873740417,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:06:25Z,2026-10-01T18:12:16Z,14751.0
+Dockerfile,webdevops,Dockerfile,595ba629893700f403da1247065359cc80be268a,36873734719,224999268,build,push,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:06:22Z,2026-10-01T18:12:16Z,14754.0
+Dockerfile,webdevops,Dockerfile,6228391603fc25a49f8688d108e89ba4ffc04403,36873594574,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:05:17Z,2026-10-01T18:12:15Z,14818.0
+Dockerfile,webdevops,Dockerfile,6228391603fc25a49f8688d108e89ba4ffc04403,36873587537,224999268,build,push,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:05:13Z,2026-10-01T18:12:16Z,14823.0
+Dockerfile,webdevops,Dockerfile,cf1c7858f40f5b38ca2783ece6c9df4f33179d30,36873390607,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:03:42Z,2026-10-01T18:12:15Z,14913.0
+Dockerfile,webdevops,Dockerfile,cf1c7858f40f5b38ca2783ece6c9df4f33179d30,36873381112,224999268,build,push,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:03:38Z,2026-10-01T18:12:15Z,14917.0
+Dockerfile,webdevops,Dockerfile,0759c7a8cf33bd763d915829c8d1358eecd6bcc7,36873211911,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:02:18Z,2026-10-01T18:12:15Z,14997.0
+Dockerfile,webdevops,Dockerfile,0759c7a8cf33bd763d915829c8d1358eecd6bcc7,36873201850,224999268,build,push,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T14:02:13Z,2026-10-01T18:12:15Z,15002.0
+Dockerfile,webdevops,Dockerfile,e984682acd4962864e4427216ae7e6c8394aae56,36872340549,308545445,Running Copilot cloud agent,dynamic,copilot/fix-docker-image-relationship,completed,success,1,2026-10-01T13:55:35Z,2026-10-01T14:08:42Z,787.0
+Dockerfile,webdevops,Dockerfile,d9b47e8fde9e76eda8bd52ec0ccd037518a839a0,36872223366,308545445,Running Copilot cloud agent,dynamic,copilot/cleanup-tests-for-php-8-only,completed,cancelled,1,2026-10-01T13:54:41Z,2026-10-01T13:56:19Z,98.0
+Dockerfile,webdevops,Dockerfile,d9b47e8fde9e76eda8bd52ec0ccd037518a839a0,36869576657,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,failure,2,2026-10-01T14:56:30Z,2026-10-01T16:08:57Z,4347.0
+Dockerfile,webdevops,Dockerfile,d9b47e8fde9e76eda8bd52ec0ccd037518a839a0,36869570340,224999268,build,push,copilot/cleanup-tests-for-php-8-only,completed,failure,2,2026-10-01T14:56:30Z,2026-10-01T16:10:07Z,4417.0
+Dockerfile,webdevops,Dockerfile,3a33eb820d859f0e971e05cdbf1cc6a23b4d3d7b,36869269458,308545445,Running Copilot cloud agent,dynamic,copilot/cleanup-tests-for-php-8-only,completed,success,1,2026-10-01T13:31:13Z,2026-10-01T13:33:57Z,164.0
+Dockerfile,webdevops,Dockerfile,3a33eb820d859f0e971e05cdbf1cc6a23b4d3d7b,36868401173,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T13:24:01Z,2026-10-02T13:17:40Z,86019.0
+Dockerfile,webdevops,Dockerfile,3a33eb820d859f0e971e05cdbf1cc6a23b4d3d7b,36868394460,224999268,build,push,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T13:23:58Z,2026-10-02T13:17:40Z,86022.0
+Dockerfile,webdevops,Dockerfile,ef809261d318ee8c3c799f1a410e5aa3b06de0ce,36868160100,308545445,Running Copilot cloud agent,dynamic,copilot/cleanup-tests-for-php-8-only,completed,success,1,2026-10-01T13:22:01Z,2026-10-01T13:24:20Z,139.0
+Dockerfile,webdevops,Dockerfile,ef809261d318ee8c3c799f1a410e5aa3b06de0ce,36861363455,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T12:22:53Z,2026-10-02T13:17:40Z,89687.0
+Dockerfile,webdevops,Dockerfile,ef809261d318ee8c3c799f1a410e5aa3b06de0ce,36861358322,224999268,build,push,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T12:22:50Z,2026-10-02T13:17:40Z,89690.0
+Dockerfile,webdevops,Dockerfile,716fe11d8b6fe1848b2d13fb05eaa62a9811ca4c,36860026919,308545445,Running Copilot cloud agent,dynamic,copilot/cleanup-tests-for-php-8-only,completed,success,1,2026-10-01T12:10:37Z,2026-10-01T12:23:13Z,756.0
+Dockerfile,webdevops,Dockerfile,716fe11d8b6fe1848b2d13fb05eaa62a9811ca4c,36858473033,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T11:55:59Z,2026-10-02T13:17:40Z,91301.0
+Dockerfile,webdevops,Dockerfile,716fe11d8b6fe1848b2d13fb05eaa62a9811ca4c,36858465532,224999268,build,push,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T11:55:55Z,2026-10-02T13:17:40Z,91305.0
+Dockerfile,webdevops,Dockerfile,4df57ce2684358a807c95b8c79bdfad450cd8281,36858073708,308545445,Running Copilot cloud agent,dynamic,copilot/cleanup-tests-for-php-8-only,completed,success,1,2026-10-01T11:52:12Z,2026-10-01T11:56:22Z,250.0
+Dockerfile,webdevops,Dockerfile,4df57ce2684358a807c95b8c79bdfad450cd8281,36857804936,308545445,Running Copilot cloud agent,dynamic,copilot/cleanup-tests-for-php-8-only,completed,cancelled,1,2026-10-01T11:49:43Z,2026-10-01T11:50:32Z,49.0
+Dockerfile,webdevops,Dockerfile,4df57ce2684358a807c95b8c79bdfad450cd8281,36857634697,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T11:48:08Z,2026-10-02T13:17:40Z,91772.0
+Dockerfile,webdevops,Dockerfile,4df57ce2684358a807c95b8c79bdfad450cd8281,36857629289,224999268,build,push,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T11:48:04Z,2026-10-02T13:17:40Z,91776.0
+Dockerfile,webdevops,Dockerfile,0014f306e6a87d071a14324daaa005f9a317b04c,36857542581,308545445,Running Copilot cloud agent,dynamic,copilot/cleanup-tests-for-php-8-only,completed,success,1,2026-10-01T11:47:12Z,2026-10-01T11:48:24Z,72.0
+Dockerfile,webdevops,Dockerfile,0014f306e6a87d071a14324daaa005f9a317b04c,36857039942,308545445,Running Copilot cloud agent,dynamic,copilot/cleanup-tests-for-php-8-only,completed,cancelled,1,2026-10-01T11:42:22Z,2026-10-01T11:46:00Z,218.0
+Dockerfile,webdevops,Dockerfile,0014f306e6a87d071a14324daaa005f9a317b04c,36856387657,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T11:36:06Z,2026-10-02T13:17:40Z,92494.0
+Dockerfile,webdevops,Dockerfile,0014f306e6a87d071a14324daaa005f9a317b04c,36856380480,224999268,build,push,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T11:36:02Z,2026-10-02T13:17:40Z,92498.0
+Dockerfile,webdevops,Dockerfile,07770884bb60de04fa7a19023a9add0529f8e143,36856183192,224999268,build,pull_request,copilot/fix-regression-pr-576,completed,failure,1,2026-10-01T11:34:09Z,2026-10-01T13:36:03Z,7314.0
+Dockerfile,webdevops,Dockerfile,3cbc8e022bae286a2bf5c6e34127220d43a8ad09,36856020418,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T11:32:34Z,2026-10-02T13:17:40Z,92706.0
+Dockerfile,webdevops,Dockerfile,3cbc8e022bae286a2bf5c6e34127220d43a8ad09,36856014517,224999268,build,push,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T11:32:31Z,2026-10-02T13:17:40Z,92709.0
+Dockerfile,webdevops,Dockerfile,07770884bb60de04fa7a19023a9add0529f8e143,36855865573,224999268,build,push,copilot/fix-regression-pr-576,completed,failure,2,2026-10-01T11:34:12Z,2026-10-01T13:32:45Z,7113.0
+Dockerfile,webdevops,Dockerfile,e984682acd4962864e4427216ae7e6c8394aae56,36855680309,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,success,2,2026-10-01T11:31:50Z,2026-10-01T13:25:12Z,6802.0
+Dockerfile,webdevops,Dockerfile,e984682acd4962864e4427216ae7e6c8394aae56,36855674186,224999268,build,push,copilot/fix-docker-image-relationship,completed,success,2,2026-10-01T11:31:50Z,2026-10-01T13:27:49Z,6959.0
+Dockerfile,webdevops,Dockerfile,43a749893084fbc451e90f418827b225e358e62d,36855421587,224999268,build,pull_request,copilot/cleanup-tests-for-php-8-only,completed,failure,1,2026-10-01T11:26:54Z,2026-10-02T13:17:40Z,93046.0
+Dockerfile,webdevops,Dockerfile,43a749893084fbc451e90f418827b225e358e62d,36855420486,308545445,Running Copilot cloud agent,dynamic,copilot/cleanup-tests-for-php-8-only,completed,success,1,2026-10-01T11:26:54Z,2026-10-01T11:36:46Z,592.0
+Dockerfile,webdevops,Dockerfile,5a1a417f92014933f099223b97627f7fbf46d1e2,36855290051,308545445,Running Copilot cloud agent,dynamic,copilot/fix-regression-pr-576,completed,success,1,2026-10-01T11:25:38Z,2026-10-01T11:31:52Z,374.0
+Dockerfile,webdevops,Dockerfile,f2252b59c47b749501da491e9001edb786c6edcf,36855039474,308545445,Running Copilot cloud agent,dynamic,copilot/fix-docker-image-relationship,completed,success,1,2026-10-01T11:23:13Z,2026-10-01T11:32:41Z,568.0
+Dockerfile,webdevops,Dockerfile,f2252b59c47b749501da491e9001edb786c6edcf,36854318008,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,failure,2,2026-10-01T11:19:40Z,2026-10-01T11:21:23Z,103.0
+Dockerfile,webdevops,Dockerfile,f2252b59c47b749501da491e9001edb786c6edcf,36854311322,224999268,build,push,copilot/fix-docker-image-relationship,completed,failure,2,2026-10-01T11:19:40Z,2026-10-01T11:21:27Z,107.0
+Dockerfile,webdevops,Dockerfile,62f7eab96f2b05b6960cca06c863bcdffa361ecd,36854127023,308545445,Running Copilot cloud agent,dynamic,copilot/fix-docker-image-relationship,completed,success,1,2026-10-01T11:14:31Z,2026-10-01T11:16:43Z,132.0
+Dockerfile,webdevops,Dockerfile,5a1a417f92014933f099223b97627f7fbf46d1e2,36845732427,224999268,build,push,master,completed,success,1,2026-10-01T09:54:27Z,2026-10-01T10:34:17Z,2390.0
+Dockerfile,webdevops,Dockerfile,62f7eab96f2b05b6960cca06c863bcdffa361ecd,36845702423,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T09:54:10Z,2026-10-01T18:12:15Z,29885.0
+Dockerfile,webdevops,Dockerfile,62f7eab96f2b05b6960cca06c863bcdffa361ecd,36845697303,224999268,build,push,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T09:54:07Z,2026-10-01T18:12:15Z,29888.0
+Dockerfile,webdevops,Dockerfile,ad3f11b5880732686e8013edd927a7a4b321035c,36845264972,308545445,Running Copilot cloud agent,dynamic,copilot/fix-docker-image-relationship,completed,success,1,2026-10-01T09:50:02Z,2026-10-01T09:55:48Z,346.0
+Dockerfile,webdevops,Dockerfile,ad3f11b5880732686e8013edd927a7a4b321035c,36842698841,224999268,build,pull_request,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T09:26:04Z,2026-10-01T18:12:15Z,31571.0
+Dockerfile,webdevops,Dockerfile,ad3f11b5880732686e8013edd927a7a4b321035c,36841999811,224999268,build,push,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T09:19:41Z,2026-10-01T18:12:15Z,31954.0
+Dockerfile,webdevops,Dockerfile,ad72d168a127c25ef382774744fb5b983d6ae6c6,36841740941,224999268,build,push,copilot/fix-docker-image-relationship,completed,failure,1,2026-10-01T09:17:20Z,2026-10-01T18:12:15Z,32095.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,36840555389,308545445,Running Copilot cloud agent,dynamic,copilot/fix-docker-image-relationship,completed,success,1,2026-10-01T09:06:18Z,2026-10-01T09:20:31Z,853.0
+Dockerfile,webdevops,Dockerfile,0c8a868721d38daf81c142877f4eae91212a84ec,36835486688,224999268,build,pull_request,copilot/fix-ftps-support-disabled,completed,failure,2,2026-10-01T08:23:35Z,2026-10-01T09:20:26Z,3411.0
+Dockerfile,webdevops,Dockerfile,0c8a868721d38daf81c142877f4eae91212a84ec,36835482403,224999268,build,push,copilot/fix-ftps-support-disabled,completed,failure,2,2026-10-01T08:23:35Z,2026-10-01T09:19:21Z,3346.0
+Dockerfile,webdevops,Dockerfile,eed2689f279672b5ff65dd594cf44ebb8302806e,36835322507,308545445,Running Copilot cloud agent,dynamic,copilot/fix-ftps-support-disabled,completed,success,1,2026-10-01T08:16:50Z,2026-10-01T08:18:50Z,120.0
+Dockerfile,webdevops,Dockerfile,eed2689f279672b5ff65dd594cf44ebb8302806e,36834842493,224999268,build,pull_request,copilot/fix-ftps-support-disabled,completed,failure,1,2026-10-01T08:12:06Z,2026-10-01T09:54:26Z,6140.0
+Dockerfile,webdevops,Dockerfile,eed2689f279672b5ff65dd594cf44ebb8302806e,36834837290,224999268,build,push,copilot/fix-ftps-support-disabled,completed,failure,1,2026-10-01T08:12:03Z,2026-10-01T09:54:25Z,6142.0
+Dockerfile,webdevops,Dockerfile,30ddc47cef7e22e36a6c9e864c5352421d60843b,36834622933,308545445,Running Copilot cloud agent,dynamic,copilot/fix-ftps-support-disabled,completed,success,1,2026-10-01T08:09:54Z,2026-10-01T08:13:13Z,199.0
+Dockerfile,webdevops,Dockerfile,30ddc47cef7e22e36a6c9e864c5352421d60843b,36833998760,224999268,build,pull_request,copilot/fix-ftps-support-disabled,completed,failure,1,2026-10-01T08:03:36Z,2026-10-01T09:54:26Z,6650.0
+Dockerfile,webdevops,Dockerfile,30ddc47cef7e22e36a6c9e864c5352421d60843b,36833993585,224999268,build,push,copilot/fix-ftps-support-disabled,completed,failure,1,2026-10-01T08:03:33Z,2026-10-01T09:54:25Z,6652.0
+Dockerfile,webdevops,Dockerfile,7db1e91a13ec6efab3546302936dcb055a57510b,36833787457,308545445,Running Copilot cloud agent,dynamic,copilot/fix-ftps-support-disabled,completed,success,1,2026-10-01T08:01:28Z,2026-10-01T08:04:25Z,177.0
+Dockerfile,webdevops,Dockerfile,7db1e91a13ec6efab3546302936dcb055a57510b,36833390756,224999268,build,pull_request,copilot/fix-ftps-support-disabled,completed,failure,1,2026-10-01T07:57:35Z,2026-10-01T09:54:25Z,7010.0
+Dockerfile,webdevops,Dockerfile,7db1e91a13ec6efab3546302936dcb055a57510b,36833385851,224999268,build,push,copilot/fix-ftps-support-disabled,completed,failure,1,2026-10-01T07:57:32Z,2026-10-01T09:54:26Z,7014.0
+Dockerfile,webdevops,Dockerfile,c5f48bd565e554d3c09970f26cd16033a12ebe9b,36832768359,224999268,build,pull_request,copilot/fix-ftps-support-disabled,completed,failure,1,2026-10-01T07:51:21Z,2026-10-01T09:54:25Z,7384.0
+Dockerfile,webdevops,Dockerfile,c5f48bd565e554d3c09970f26cd16033a12ebe9b,36832767367,308545445,Running Copilot cloud agent,dynamic,copilot/fix-ftps-support-disabled,completed,success,1,2026-10-01T07:51:20Z,2026-10-01T07:58:39Z,439.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,36818743839,224999268,build,schedule,master,completed,success,2,2026-10-01T07:48:34Z,2026-10-01T07:52:28Z,234.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,36671360109,224999268,build,schedule,master,completed,cancelled,1,2026-09-30T04:59:42Z,2026-09-30T11:26:05Z,23183.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,36525074025,224999268,build,schedule,master,completed,success,1,2026-09-29T05:12:20Z,2026-09-29T05:52:56Z,2436.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,36379116364,224999268,build,schedule,master,completed,success,1,2026-09-28T04:46:26Z,2026-09-28T05:26:42Z,2416.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,36295189556,224999268,build,schedule,master,completed,success,1,2026-09-27T04:44:38Z,2026-09-27T05:24:19Z,2381.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,36217840327,224999268,build,schedule,master,completed,success,1,2026-09-26T04:26:35Z,2026-09-26T05:06:00Z,2365.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,36094179332,224999268,build,schedule,master,completed,success,1,2026-09-25T04:22:33Z,2026-09-25T05:03:40Z,2467.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,35954426401,224999268,build,schedule,master,completed,success,1,2026-09-24T04:09:16Z,2026-09-24T04:48:25Z,2349.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,35817474366,224999268,build,schedule,master,completed,success,2,2026-09-23T05:59:20Z,2026-09-23T06:06:55Z,455.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,35686255613,224999268,build,schedule,master,completed,success,1,2026-09-22T04:16:21Z,2026-09-22T04:57:33Z,2472.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,35560627718,224999268,build,schedule,master,completed,success,1,2026-09-21T04:20:52Z,2026-09-21T04:59:12Z,2300.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,35489008374,224999268,build,schedule,master,completed,failure,1,2026-09-20T04:23:12Z,2026-09-20T05:01:40Z,2308.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,35420282067,224999268,build,schedule,master,completed,success,1,2026-09-19T04:03:55Z,2026-09-19T04:43:28Z,2373.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,35305709982,224999268,build,schedule,master,completed,failure,1,2026-09-18T04:06:49Z,2026-09-18T04:44:30Z,2261.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,35181710296,224999268,build,schedule,master,completed,failure,1,2026-09-17T04:22:54Z,2026-09-17T05:01:46Z,2332.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,35054981894,224999268,build,schedule,master,completed,success,1,2026-09-16T04:16:43Z,2026-09-16T04:57:48Z,2465.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,34928485781,224999268,build,schedule,master,completed,success,1,2026-09-15T04:21:04Z,2026-09-15T04:59:51Z,2327.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,34805687179,224999268,build,schedule,master,completed,failure,1,2026-09-14T04:20:37Z,2026-09-14T05:23:54Z,3797.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,34737390444,224999268,build,schedule,master,completed,cancelled,1,2026-09-13T04:13:40Z,2026-09-14T05:06:50Z,89590.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,34671963607,224999268,build,schedule,master,completed,success,1,2026-09-12T04:02:47Z,2026-09-12T04:41:57Z,2350.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,34560588283,224999268,build,schedule,master,completed,failure,1,2026-09-11T04:00:53Z,2026-09-11T04:40:16Z,2363.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,34435691293,224999268,build,schedule,master,completed,success,1,2026-09-10T04:03:38Z,2026-09-10T04:42:13Z,2315.0
+Dockerfile,webdevops,Dockerfile,78c78fd0d1f2e2016ced50539d84053f38963c8c,34348363053,224999268,build,push,master,completed,success,1,2026-09-09T11:58:19Z,2026-09-09T12:38:56Z,2437.0
+Dockerfile,webdevops,Dockerfile,052888f1f55a86d8e0b0a82ba54355b35f6988bd,34342343660,224999268,build,pull_request,update-go-replace-2790,completed,success,2,2026-09-09T11:53:43Z,2026-09-09T11:57:03Z,200.0
+Dockerfile,webdevops,Dockerfile,052888f1f55a86d8e0b0a82ba54355b35f6988bd,34342341160,224999268,build,push,update-go-replace-2790,completed,success,1,2026-09-09T10:50:12Z,2026-09-09T11:48:32Z,3500.0
+Dockerfile,webdevops,Dockerfile,eaa8c90663eab41fa5abd217f02f1c995440f876,34342316641,224999268,build,pull_request,update-go-replace-2790,completed,cancelled,1,2026-09-09T10:49:56Z,2026-09-09T10:50:35Z,39.0
+Dockerfile,webdevops,Dockerfile,eaa8c90663eab41fa5abd217f02f1c995440f876,34342283712,224999268,build,push,update-go-replace-2790,completed,cancelled,1,2026-09-09T10:49:32Z,2026-09-09T10:50:36Z,64.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,34309630359,224999268,build,schedule,master,completed,success,2,2026-09-09T07:28:17Z,2026-09-09T07:54:07Z,1550.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,34185381201,224999268,build,schedule,master,completed,success,2,2026-09-08T08:51:16Z,2026-09-08T09:15:22Z,1446.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,34081371477,224999268,build,schedule,master,completed,success,2,2026-09-07T07:02:36Z,2026-09-07T07:06:34Z,238.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,34010306113,224999268,build,schedule,master,completed,success,1,2026-09-06T03:58:13Z,2026-09-06T04:39:12Z,2459.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33943063261,224999268,build,schedule,master,completed,success,1,2026-09-05T03:52:51Z,2026-09-05T04:31:43Z,2332.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33834939936,224999268,build,schedule,master,completed,success,1,2026-09-04T03:55:27Z,2026-09-04T04:40:00Z,2673.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33713000438,224999268,build,schedule,master,completed,success,1,2026-09-03T03:53:18Z,2026-09-03T04:32:58Z,2380.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33588815350,224999268,build,schedule,master,completed,success,2,2026-09-02T08:10:01Z,2026-09-02T08:25:47Z,946.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33470179302,224999268,build,schedule,master,completed,success,1,2026-09-01T04:31:44Z,2026-09-01T05:13:01Z,2477.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33358587635,224999268,build,schedule,master,completed,success,2,2026-08-31T08:25:53Z,2026-08-31T08:51:51Z,1558.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33293316451,224999268,build,schedule,master,completed,success,1,2026-08-30T04:48:44Z,2026-08-30T05:28:45Z,2401.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33238851792,224999268,build,schedule,master,completed,failure,1,2026-08-29T06:35:55Z,2026-08-29T07:13:42Z,2267.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33164770752,224999268,build,schedule,master,completed,failure,1,2026-08-28T10:48:46Z,2026-08-28T11:53:12Z,3866.0
+Dockerfile,webdevops,Dockerfile,4fb15b9abd84fbb42b78e92f586b58768421d8aa,33163934821,224999268,build,push,master,completed,success,2,2026-09-01T07:02:33Z,2026-09-01T07:07:36Z,303.0
+Dockerfile,webdevops,Dockerfile,c91ce1ea086f8f3c5e13ee9977ad9cf08c0747f5,33081757970,224999268,build,pull_request,feature/avif-images,completed,success,1,2026-08-27T14:21:10Z,2026-08-27T14:58:03Z,2213.0
+Dockerfile,webdevops,Dockerfile,c91ce1ea086f8f3c5e13ee9977ad9cf08c0747f5,33081583592,224999268,build,push,feature/avif-images,completed,cancelled,1,2026-08-27T14:19:19Z,2026-08-27T14:22:15Z,176.0
+Dockerfile,webdevops,Dockerfile,84c5043ac2e8566a9377a48f11cf22713960cb4f,33081499479,224999268,build,push,feature/avif-images,completed,cancelled,1,2026-08-27T14:18:23Z,2026-08-27T14:21:24Z,181.0
+Dockerfile,webdevops,Dockerfile,7416278f41002b2d28ed814c0ff8283f0e70e007,33054766798,224999268,build,schedule,master,completed,success,1,2026-08-27T08:36:16Z,2026-08-27T09:19:12Z,2576.0
+Dockerfile,webdevops,Dockerfile,7416278f41002b2d28ed814c0ff8283f0e70e007,32919893954,224999268,build,schedule,master,completed,success,1,2026-08-26T01:40:58Z,2026-08-26T02:22:46Z,2508.0
+Dockerfile,webdevops,Dockerfile,7416278f41002b2d28ed814c0ff8283f0e70e007,32829308714,224999268,build,push,master,completed,success,1,2026-08-25T08:57:10Z,2026-08-25T09:37:49Z,2439.0
+Dockerfile,webdevops,Dockerfile,e8ffdb74ef79ff9d5d4f3716caa372aafbacd97a,32822630193,224999268,build,pull_request,dependabot/composer/ci/symfony/yaml-6.4.40,completed,success,1,2026-08-25T07:39:07Z,2026-08-25T08:46:15Z,4028.0
+Dockerfile,webdevops,Dockerfile,e8ffdb74ef79ff9d5d4f3716caa372aafbacd97a,32822627041,224999268,build,push,dependabot/composer/ci/symfony/yaml-6.4.40,completed,success,1,2026-08-25T07:39:05Z,2026-08-25T08:39:03Z,3598.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,32822572509,155203920,composer in /ci for symfony/yaml - Update #1540036228,dynamic,master,completed,success,1,2026-08-25T07:38:25Z,2026-08-25T07:39:02Z,37.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,32798180763,224999268,build,schedule,master,completed,success,1,2026-08-25T01:36:05Z,2026-08-25T02:14:57Z,2332.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,32680568330,224999268,build,schedule,master,completed,success,2,2026-08-24T08:15:19Z,2026-08-24T08:23:29Z,490.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,32611033882,224999268,build,schedule,master,completed,success,1,2026-08-23T01:42:59Z,2026-08-23T02:22:50Z,2391.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,32543807140,224999268,build,schedule,master,completed,failure,1,2026-08-22T01:34:01Z,2026-08-22T02:13:14Z,2353.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,32437098601,224999268,build,schedule,master,completed,success,2,2026-08-21T09:11:11Z,2026-08-21T09:19:28Z,497.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,32321571950,224999268,build,schedule,master,completed,success,2,2026-08-20T08:21:40Z,2026-08-20T08:48:17Z,1597.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,32205559223,224999268,build,schedule,master,completed,success,2,2026-08-19T06:59:45Z,2026-08-19T07:02:27Z,162.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,32088725100,224999268,build,schedule,master,completed,success,1,2026-08-18T01:34:47Z,2026-08-18T02:15:49Z,2462.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31985582033,224999268,build,schedule,master,completed,success,2,2026-08-17T08:26:25Z,2026-08-17T08:51:43Z,1518.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31920123924,224999268,build,schedule,master,completed,failure,1,2026-08-16T01:40:57Z,2026-08-16T02:15:10Z,2053.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31856898138,224999268,build,schedule,master,completed,failure,1,2026-08-15T01:34:49Z,2026-08-15T02:13:58Z,2349.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31763532356,224999268,build,schedule,master,completed,success,1,2026-08-14T02:22:34Z,2026-08-14T03:07:56Z,2722.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31660715200,224999268,build,schedule,master,completed,success,2,2026-08-13T08:24:31Z,2026-08-13T08:27:45Z,194.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31556682019,224999268,build,schedule,master,completed,success,1,2026-08-12T02:22:54Z,2026-08-12T03:03:26Z,2432.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31451291953,224999268,build,schedule,master,completed,success,2,2026-08-11T09:20:17Z,2026-08-11T09:46:43Z,1586.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31349066309,224999268,build,schedule,master,completed,success,3,2026-08-10T07:40:58Z,2026-08-10T07:44:25Z,207.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31289620457,224999268,build,schedule,master,completed,failure,1,2026-08-09T02:05:50Z,2026-08-09T02:44:30Z,2320.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31233893820,224999268,build,schedule,master,completed,success,1,2026-08-08T01:58:18Z,2026-08-08T02:37:10Z,2332.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31142636665,224999268,build,schedule,master,completed,success,1,2026-08-07T02:53:35Z,2026-08-07T03:35:14Z,2499.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,31067775475,224999268,build,schedule,master,completed,cancelled,1,2026-08-06T03:12:08Z,2026-08-06T09:24:37Z,22349.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30970687334,224999268,build,schedule,master,completed,success,1,2026-08-05T02:54:16Z,2026-08-05T03:35:39Z,2483.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30874121291,224999268,build,schedule,master,completed,success,1,2026-08-04T03:13:13Z,2026-08-04T03:53:12Z,2399.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30781974297,224999268,build,schedule,master,completed,success,2,2026-08-03T07:20:46Z,2026-08-03T07:25:09Z,263.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30730683321,224999268,build,schedule,master,completed,failure,1,2026-08-02T03:28:34Z,2026-08-02T04:15:37Z,2823.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30682071110,224999268,build,schedule,master,completed,cancelled,1,2026-08-01T03:28:54Z,2026-08-01T09:59:21Z,23427.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30601707032,224999268,build,schedule,master,completed,success,1,2026-07-31T03:29:35Z,2026-07-31T04:12:24Z,2569.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30509381639,224999268,build,schedule,master,completed,success,1,2026-07-30T02:46:44Z,2026-07-30T03:29:36Z,2572.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30419025415,224999268,build,schedule,master,completed,success,2,2026-07-29T06:43:24Z,2026-07-29T07:15:26Z,1922.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30324454474,224999268,build,schedule,master,completed,success,2,2026-07-28T06:11:58Z,2026-07-28T06:41:59Z,1801.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30235091516,224999268,build,schedule,master,completed,success,1,2026-07-27T03:38:42Z,2026-07-27T04:21:47Z,2585.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30186279261,224999268,build,schedule,master,completed,success,1,2026-07-26T03:30:35Z,2026-07-26T04:14:00Z,2605.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30141959432,224999268,build,schedule,master,completed,success,1,2026-07-25T03:16:31Z,2026-07-25T03:59:50Z,2599.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,30063873646,224999268,build,schedule,master,completed,cancelled,1,2026-07-24T03:18:01Z,2026-07-24T09:42:38Z,23077.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,29976904850,224999268,build,schedule,master,completed,failure,1,2026-07-23T03:24:13Z,2026-07-23T04:07:35Z,2602.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,29888066027,224999268,build,schedule,master,completed,success,1,2026-07-22T03:17:28Z,2026-07-22T04:02:21Z,2693.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,29798211319,224999268,build,schedule,master,completed,success,1,2026-07-21T03:19:09Z,2026-07-21T04:06:31Z,2842.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,29715118264,224999268,build,schedule,master,completed,success,1,2026-07-20T03:39:06Z,2026-07-20T04:27:12Z,2886.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,29671726488,224999268,build,schedule,master,completed,success,1,2026-07-19T03:24:59Z,2026-07-19T04:13:41Z,2922.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,29627843926,224999268,build,schedule,master,completed,failure,1,2026-07-18T02:53:38Z,2026-07-18T03:37:36Z,2638.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,29551989971,224999268,build,schedule,master,completed,success,2,2026-07-17T05:41:59Z,2026-07-17T06:29:34Z,2855.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,29468460436,224999268,build,schedule,master,completed,success,1,2026-07-16T03:13:18Z,2026-07-16T04:00:48Z,2850.0
+Dockerfile,webdevops,Dockerfile,efa979f8f6f204b858486809cd7673b8aaf030e1,29418712885,224999268,build,push,master,completed,success,2,2026-07-15T14:12:21Z,2026-07-15T14:16:50Z,269.0
+Dockerfile,webdevops,Dockerfile,b4d456b56a349ef25b42855e205d19dab17e1dff,29413353169,224999268,build,pull_request,copilot/update-go-replace-2771,completed,success,2,2026-07-15T11:56:22Z,2026-07-15T13:01:33Z,3911.0
+Dockerfile,webdevops,Dockerfile,b4d456b56a349ef25b42855e205d19dab17e1dff,29413276271,224999268,build,push,copilot/update-go-replace-2771,completed,success,3,2026-07-15T13:15:59Z,2026-07-15T13:18:58Z,179.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,29413200323,308545445,Running Copilot cloud agent,dynamic,copilot/update-go-replace-2771,completed,success,1,2026-07-15T11:53:14Z,2026-07-15T11:55:10Z,116.0
+Dockerfile,webdevops,Dockerfile,2fabe96743982ee9d1c72f21d6a276bd5452155a,29399294353,308545445,Running Copilot cloud agent,dynamic,copilot/fix-critical-cves-webdevops-php-nginx,completed,success,1,2026-07-15T08:01:07Z,2026-07-15T08:01:47Z,40.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,29385128002,224999268,build,schedule,master,completed,success,2,2026-07-15T05:56:17Z,2026-07-15T06:04:17Z,480.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,29302155899,224999268,build,schedule,master,completed,failure,1,2026-07-14T02:53:20Z,2026-07-14T02:55:04Z,104.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,29221874884,224999268,build,schedule,master,completed,failure,2,2026-07-13T06:46:46Z,2026-07-13T06:48:37Z,111.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,29178295171,224999268,build,schedule,master,completed,failure,1,2026-07-12T03:28:46Z,2026-07-12T04:06:02Z,2236.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,29137752039,224999268,build,schedule,master,completed,failure,1,2026-07-11T03:17:03Z,2026-07-11T03:18:40Z,97.0
+Dockerfile,webdevops,Dockerfile,8ff07a8afb7eb2b4dc0e838a19e6a8c4168a352d,29131934339,224999268,build,pull_request,dependabot/bundler/tests/serverspec/excon-1.5.0,completed,failure,1,2026-07-11T00:07:45Z,2026-07-11T00:38:42Z,1857.0
+Dockerfile,webdevops,Dockerfile,8ff07a8afb7eb2b4dc0e838a19e6a8c4168a352d,29131933021,224999268,build,push,dependabot/bundler/tests/serverspec/excon-1.5.0,completed,failure,1,2026-07-11T00:07:43Z,2026-07-11T00:47:03Z,2360.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,29131916491,155203920,bundler in /tests/serverspec for excon - Update #1456283266,dynamic,master,completed,success,1,2026-07-11T00:07:16Z,2026-07-11T00:07:42Z,26.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,29067715319,224999268,build,schedule,master,completed,success,1,2026-07-10T03:50:58Z,2026-07-10T04:37:40Z,2802.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28992674933,224999268,build,schedule,master,completed,success,3,2026-07-09T12:17:06Z,2026-07-09T12:24:34Z,448.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28915087835,224999268,build,schedule,master,completed,success,3,2026-07-08T07:09:26Z,2026-07-08T07:55:19Z,2753.0
+Dockerfile,webdevops,Dockerfile,2fabe96743982ee9d1c72f21d6a276bd5452155a,28852256942,224999268,build,pull_request,copilot/fix-critical-cves-webdevops-php-nginx,completed,success,2,2026-07-07T08:25:57Z,2026-07-07T09:34:09Z,4092.0
+Dockerfile,webdevops,Dockerfile,2fabe96743982ee9d1c72f21d6a276bd5452155a,28852254368,224999268,build,push,copilot/fix-critical-cves-webdevops-php-nginx,completed,success,3,2026-07-15T07:31:08Z,2026-07-15T08:08:09Z,2221.0
+Dockerfile,webdevops,Dockerfile,86f2b5ec14751778e840eec6a5ee044d18d693e4,28851756838,308545445,Running Copilot cloud agent,dynamic,copilot/fix-critical-cves-webdevops-php-nginx,completed,success,1,2026-07-07T08:14:59Z,2026-07-07T08:24:44Z,585.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28840356646,224999268,build,schedule,master,completed,success,2,2026-07-07T08:18:09Z,2026-07-07T09:33:21Z,4512.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28766978728,224999268,build,schedule,master,completed,success,1,2026-07-06T04:04:51Z,2026-07-06T04:52:13Z,2842.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28728847071,224999268,build,schedule,master,completed,failure,1,2026-07-05T03:58:51Z,2026-07-05T04:00:43Z,112.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28693791082,224999268,build,schedule,master,completed,failure,1,2026-07-04T03:39:42Z,2026-07-04T04:28:33Z,2931.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28637073325,224999268,build,schedule,master,completed,success,1,2026-07-03T03:47:52Z,2026-07-03T04:35:01Z,2829.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28564443574,224999268,build,schedule,master,completed,success,1,2026-07-02T04:02:13Z,2026-07-02T04:48:23Z,2770.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28493343140,224999268,build,schedule,master,completed,cancelled,1,2026-07-01T04:22:50Z,2026-07-01T10:42:53Z,22803.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28419558266,224999268,build,schedule,master,completed,success,2,2026-06-30T07:16:47Z,2026-06-30T07:21:40Z,293.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28348628089,224999268,build,schedule,master,completed,success,1,2026-06-29T04:27:19Z,2026-06-29T05:13:04Z,2745.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28311156482,224999268,build,schedule,master,completed,success,1,2026-06-28T04:20:33Z,2026-06-28T05:06:50Z,2777.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28277912201,224999268,build,schedule,master,completed,failure,1,2026-06-27T03:57:55Z,2026-06-27T03:59:29Z,94.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28216632573,224999268,build,schedule,master,completed,success,1,2026-06-26T04:12:10Z,2026-06-26T04:59:01Z,2811.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28146079270,224999268,build,schedule,master,completed,success,1,2026-06-25T04:04:54Z,2026-06-25T04:51:36Z,2802.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28074333935,224999268,build,schedule,master,completed,success,3,2026-06-24T07:13:55Z,2026-06-24T07:28:21Z,866.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,28001273989,224999268,build,schedule,master,completed,success,3,2026-06-23T08:18:03Z,2026-06-23T09:05:39Z,2856.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27930727662,224999268,build,schedule,master,completed,success,2,2026-06-22T06:27:22Z,2026-06-22T06:37:44Z,622.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27894016626,224999268,build,schedule,master,completed,failure,1,2026-06-21T04:54:28Z,2026-06-21T04:56:19Z,111.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27859813958,224999268,build,schedule,master,completed,success,1,2026-06-20T04:11:57Z,2026-06-20T04:59:59Z,2882.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27806374204,224999268,build,schedule,master,completed,success,1,2026-06-19T04:58:20Z,2026-06-19T05:46:08Z,2868.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27737135482,224999268,build,schedule,master,completed,success,2,2026-06-18T06:54:42Z,2026-06-18T07:41:00Z,2778.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27666427921,224999268,build,schedule,master,completed,success,2,2026-06-17T06:09:13Z,2026-06-17T06:54:18Z,2705.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27595399429,224999268,build,schedule,master,completed,success,1,2026-06-16T05:03:55Z,2026-06-16T05:51:50Z,2875.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27525103947,224999268,build,schedule,master,completed,success,1,2026-06-15T05:01:38Z,2026-06-15T05:49:08Z,2850.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27488634426,224999268,build,schedule,master,completed,success,2,2026-06-15T07:14:32Z,2026-06-15T07:22:37Z,485.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27456333454,224999268,build,schedule,master,completed,success,1,2026-06-13T04:18:54Z,2026-06-13T05:04:47Z,2753.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27394911357,224999268,build,schedule,master,completed,success,2,2026-06-12T07:31:52Z,2026-06-12T07:36:15Z,263.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27323808278,224999268,build,schedule,master,completed,success,1,2026-06-11T04:27:39Z,2026-06-11T05:14:15Z,2796.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27252743073,224999268,build,schedule,master,completed,success,2,2026-06-10T06:59:47Z,2026-06-10T07:06:13Z,386.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27183060966,224999268,build,schedule,master,completed,failure,1,2026-06-09T04:03:24Z,2026-06-09T04:45:41Z,2537.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27116476265,224999268,build,schedule,master,completed,failure,1,2026-06-08T04:42:25Z,2026-06-08T05:36:39Z,3254.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27082617958,224999268,build,schedule,master,completed,success,2,2026-06-07T07:20:49Z,2026-06-07T07:48:57Z,1688.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,27051989903,224999268,build,schedule,master,completed,success,1,2026-06-06T04:00:05Z,2026-06-06T04:48:28Z,2903.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,26995053791,224999268,build,schedule,master,completed,success,1,2026-06-05T04:17:29Z,2026-06-05T05:00:45Z,2596.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,26931267061,224999268,build,schedule,master,completed,success,1,2026-06-04T04:43:19Z,2026-06-04T05:27:59Z,2680.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,26864367414,224999268,build,schedule,master,completed,success,3,2026-06-03T09:55:31Z,2026-06-03T10:23:35Z,1684.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,26798794104,224999268,build,schedule,master,completed,success,2,2026-06-02T10:50:48Z,2026-06-02T11:00:01Z,553.0
+Dockerfile,webdevops,Dockerfile,1f84d40ffa7feaa68113ce325c0fa26018091d46,26752179485,224999268,build,pull_request,dependabot/composer/ci/symfony/yaml-6.4.40,completed,failure,1,2026-06-01T11:30:10Z,2026-06-01T13:12:19Z,6129.0
+Dockerfile,webdevops,Dockerfile,1f84d40ffa7feaa68113ce325c0fa26018091d46,26752177218,224999268,build,push,dependabot/composer/ci/symfony/yaml-6.4.40,completed,success,1,2026-06-01T11:30:08Z,2026-06-01T13:08:23Z,5895.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,26752150883,155203920,composer in /ci for symfony/yaml - Update #1392463848,dynamic,master,completed,success,1,2026-06-01T11:29:32Z,2026-06-01T11:30:06Z,34.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,26752150858,155203920,pip in /bin for cleo - Update #1392463839,dynamic,master,completed,failure,1,2026-06-01T11:29:32Z,2026-06-01T11:30:10Z,38.0
+Dockerfile,webdevops,Dockerfile,29ffa15a950cb2ed268ceb62252b6379c980e58b,26752144710,224999268,build,push,master,completed,failure,1,2026-06-01T11:29:23Z,2026-06-01T13:20:26Z,6663.0
+Dockerfile,webdevops,Dockerfile,4cfb50d7b1ce5fefa09eb5aeba437ed19d3678b6,26741075550,224999268,build,pull_request,dependabot/composer/ci/symfony/process-6.4.33,completed,success,1,2026-06-01T07:24:12Z,2026-06-01T08:26:38Z,3746.0
+Dockerfile,webdevops,Dockerfile,4cfb50d7b1ce5fefa09eb5aeba437ed19d3678b6,26741074051,224999268,build,push,dependabot/composer/ci/symfony/process-6.4.33,completed,success,4,2026-06-01T11:26:19Z,2026-06-01T11:29:07Z,168.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26741044899,155203920,composer in /ci for symfony/process - Update #1392259508,dynamic,master,completed,success,1,2026-06-01T07:23:26Z,2026-06-01T07:24:06Z,40.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26735841149,224999268,build,schedule,master,completed,success,2,2026-06-01T07:13:43Z,2026-06-01T07:20:15Z,392.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26703098084,224999268,build,schedule,master,completed,success,1,2026-05-31T04:21:59Z,2026-05-31T05:04:22Z,2543.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26673856268,224999268,build,schedule,master,completed,success,1,2026-05-30T03:56:49Z,2026-05-30T04:38:24Z,2495.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26617454965,224999268,build,schedule,master,completed,success,1,2026-05-29T04:11:12Z,2026-05-29T04:53:05Z,2513.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26554113641,224999268,build,schedule,master,completed,success,1,2026-05-28T04:09:00Z,2026-05-28T04:52:21Z,2601.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26490510458,224999268,build,schedule,master,completed,failure,1,2026-05-27T04:19:49Z,2026-05-27T04:21:31Z,102.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26431639521,224999268,build,schedule,master,completed,success,1,2026-05-26T04:06:04Z,2026-05-26T04:48:39Z,2555.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26383005331,224999268,build,schedule,master,completed,success,1,2026-05-25T04:20:39Z,2026-05-25T05:02:08Z,2489.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26351523245,224999268,build,schedule,master,completed,success,1,2026-05-24T04:09:00Z,2026-05-24T04:51:28Z,2548.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26322700534,224999268,build,schedule,master,completed,success,1,2026-05-23T03:49:29Z,2026-05-23T04:30:12Z,2443.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26267939301,224999268,build,schedule,master,completed,failure,1,2026-05-22T04:10:39Z,2026-05-22T04:11:06Z,27.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26205057780,224999268,build,schedule,master,completed,failure,3,2026-05-21T12:09:39Z,2026-05-21T12:24:47Z,908.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26140620698,224999268,build,schedule,master,completed,success,1,2026-05-20T04:06:24Z,2026-05-20T04:49:48Z,2604.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26075515505,224999268,build,schedule,master,completed,success,2,2026-05-20T06:26:33Z,2026-05-20T07:06:43Z,2410.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26025098802,224999268,build,push,master,completed,success,2,2026-05-18T10:18:20Z,2026-05-18T10:22:11Z,231.0
+Dockerfile,webdevops,Dockerfile,6bc0b1a14f6b2ad36786c76bdeba31df63649818,26025014695,224999268,build,push,bugfix/pipeline,completed,cancelled,1,2026-05-18T09:27:11Z,2026-05-18T09:28:48Z,97.0
+Dockerfile,webdevops,Dockerfile,3110de4a16aeea592b4203a192c1047cadb03585,26023890832,224999268,build,push,bugfix/pipeline,completed,failure,1,2026-05-18T09:03:35Z,2026-05-18T09:04:31Z,56.0
+Dockerfile,webdevops,Dockerfile,3831a332656df2049d1d6eea1a5c3c2761c30eba,26023700389,224999268,build,push,master,completed,failure,1,2026-05-18T08:59:39Z,2026-05-18T09:00:19Z,40.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,25712109590,224999268,build,schedule,master,completed,success,2,2026-05-12T12:45:19Z,2026-05-12T12:54:04Z,525.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,25565388321,224999268,build,workflow_dispatch,master,completed,success,1,2026-05-08T15:54:31Z,2026-05-08T16:37:42Z,2591.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,25373217506,224999268,build,workflow_dispatch,master,completed,success,1,2026-05-05T11:18:04Z,2026-05-05T12:01:56Z,2632.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,25356336273,224999268,build,schedule,master,completed,success,2,2026-05-05T05:46:32Z,2026-05-05T07:47:05Z,7233.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,25032756814,224999268,build,schedule,master,completed,success,2,2026-04-28T05:06:12Z,2026-04-28T06:00:25Z,3253.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,24702381877,224999268,build,schedule,master,completed,success,1,2026-04-21T03:25:24Z,2026-04-21T04:08:31Z,2587.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,24379266590,224999268,build,schedule,master,completed,success,1,2026-04-14T03:22:52Z,2026-04-14T04:07:11Z,2659.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,24061971988,224999268,build,schedule,master,completed,success,1,2026-04-07T02:55:03Z,2026-04-07T03:37:30Z,2547.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,23778181043,224999268,build,schedule,master,completed,success,2,2026-03-31T05:14:48Z,2026-03-31T05:22:19Z,451.0
+Dockerfile,webdevops,Dockerfile,5fb6262e4a5a9c41f5c23a237cdfbdc1070d868c,23599113237,224999268,build,push,master,completed,success,1,2026-03-26T14:15:12Z,2026-03-26T14:59:09Z,2637.0
+Dockerfile,webdevops,Dockerfile,542ee906cbd61acc2e3b099b5f4588edbf1c7d8c,23597443517,224999268,build,pull_request,patch-2,completed,success,1,2026-03-26T13:40:47Z,2026-03-26T14:15:03Z,2056.0
+Dockerfile,webdevops,Dockerfile,ab6023635ccfbffe1185d1d4761885db15b8af0b,23470495352,224999268,build,schedule,master,completed,success,2,2026-03-24T05:45:17Z,2026-03-24T06:00:46Z,929.0
+Dockerfile,webdevops,Dockerfile,ab6023635ccfbffe1185d1d4761885db15b8af0b,23175868414,224999268,build,schedule,master,completed,success,1,2026-03-17T02:39:45Z,2026-03-17T03:24:06Z,2661.0
+Dockerfile,webdevops,Dockerfile,ab6023635ccfbffe1185d1d4761885db15b8af0b,22884405425,224999268,build,schedule,master,completed,success,1,2026-03-10T02:34:24Z,2026-03-10T03:17:53Z,2609.0
+Dockerfile,webdevops,Dockerfile,ab6023635ccfbffe1185d1d4761885db15b8af0b,22615103108,224999268,build,push,master,completed,success,1,2026-03-03T08:42:33Z,2026-03-03T09:28:00Z,2727.0
+Dockerfile,webdevops,Dockerfile,96d80d48bb2616e64e2d2d8d85e7b08a24bdd089,22613033181,224999268,build,pull_request,bugfix/php-8.1,completed,success,1,2026-03-03T07:35:29Z,2026-03-03T08:42:25Z,4016.0
+Dockerfile,webdevops,Dockerfile,96d80d48bb2616e64e2d2d8d85e7b08a24bdd089,22612987423,224999268,build,push,bugfix/php-8.1,completed,success,1,2026-03-03T07:34:00Z,2026-03-03T08:39:55Z,3955.0
+Dockerfile,webdevops,Dockerfile,3ba1c2cc8a6a6c6b1ba729a201e2ab3ad348dac6,22605843167,224999268,build,schedule,master,completed,failure,2,2026-03-03T05:26:08Z,2026-03-03T05:39:11Z,783.0
+Dockerfile,webdevops,Dockerfile,3ba1c2cc8a6a6c6b1ba729a201e2ab3ad348dac6,22334325675,224999268,build,schedule,master,completed,success,1,2026-02-24T02:42:14Z,2026-02-24T03:26:03Z,2629.0
+Dockerfile,webdevops,Dockerfile,3ba1c2cc8a6a6c6b1ba729a201e2ab3ad348dac6,22084076988,224999268,build,schedule,master,completed,success,2,2026-02-17T05:31:26Z,2026-02-17T05:37:32Z,366.0
+Dockerfile,webdevops,Dockerfile,3ba1c2cc8a6a6c6b1ba729a201e2ab3ad348dac6,21849836593,224999268,build,schedule,master,completed,success,1,2026-02-10T02:54:42Z,2026-02-10T03:36:35Z,2513.0
+Dockerfile,webdevops,Dockerfile,3ba1c2cc8a6a6c6b1ba729a201e2ab3ad348dac6,21614738902,224999268,build,schedule,master,completed,success,2,2026-02-03T04:42:24Z,2026-02-03T04:48:51Z,387.0
+Dockerfile,webdevops,Dockerfile,35ffb9d3876edeb8f18a1201e41ddbe47cd73572,21456642788,224999268,build,pull_request,dependabot/composer/ci/symfony/process-6.4.33,completed,success,1,2026-01-28T21:45:05Z,2026-01-28T22:53:12Z,4087.0
+Dockerfile,webdevops,Dockerfile,35ffb9d3876edeb8f18a1201e41ddbe47cd73572,21456641174,224999268,build,push,dependabot/composer/ci/symfony/process-6.4.33,completed,success,1,2026-01-28T21:45:02Z,2026-01-28T22:53:35Z,4113.0
+Dockerfile,webdevops,Dockerfile,3ba1c2cc8a6a6c6b1ba729a201e2ab3ad348dac6,21456624812,155203920,composer in /ci for symfony/process - Update #1224999248,dynamic,master,completed,success,1,2026-01-28T21:44:31Z,2026-01-28T21:45:02Z,31.0
+Dockerfile,webdevops,Dockerfile,3ba1c2cc8a6a6c6b1ba729a201e2ab3ad348dac6,21382076031,224999268,build,schedule,master,completed,success,2,2026-01-27T07:49:15Z,2026-01-27T07:51:28Z,133.0
+Dockerfile,webdevops,Dockerfile,3ba1c2cc8a6a6c6b1ba729a201e2ab3ad348dac6,21357601239,224999268,build,push,master,completed,cancelled,1,2026-01-26T12:26:15Z,2026-01-26T12:26:25Z,10.0
+Dockerfile,webdevops,Dockerfile,a340fab836df07607a11f1f38f8662de076956a9,21357169653,224999268,build,pull_request,allow-cancelling-workflow,completed,cancelled,1,2026-01-26T12:10:52Z,2026-01-26T12:24:20Z,808.0
+Dockerfile,webdevops,Dockerfile,a340fab836df07607a11f1f38f8662de076956a9,21357144564,224999268,build,push,allow-cancelling-workflow,completed,cancelled,1,2026-01-26T12:09:58Z,2026-01-26T12:10:14Z,16.0
+Dockerfile,webdevops,Dockerfile,ed03eb50413ac715d2cce034c3967e1d94f1d2ec,21357024981,155203920,pip in /bin for cleo - Update #1220952933,dynamic,master,completed,failure,1,2026-01-26T12:05:37Z,2026-01-26T12:06:15Z,38.0
+Dockerfile,webdevops,Dockerfile,ed03eb50413ac715d2cce034c3967e1d94f1d2ec,21357022696,224999268,build,push,master,completed,success,1,2026-01-26T12:05:32Z,2026-01-26T13:18:12Z,4360.0
+Dockerfile,webdevops,Dockerfile,a6843b642dd8e9e90045f7c55de792982500b987,21357019402,224999268,build,pull_request,arm,completed,cancelled,1,2026-01-26T12:05:24Z,2026-01-26T13:09:40Z,3856.0
+Dockerfile,webdevops,Dockerfile,a6843b642dd8e9e90045f7c55de792982500b987,21354935391,224999268,build,push,arm,completed,success,2,2026-01-26T11:45:16Z,2026-01-26T12:04:32Z,1156.0
+Dockerfile,webdevops,Dockerfile,6a1042c91002b3f454a138a8b09af57910146055,21354835251,224999268,.github/workflows/build.yaml,push,arm,completed,failure,1,2026-01-26T10:44:15Z,2026-01-26T10:44:15Z,0.0
+Dockerfile,webdevops,Dockerfile,74fff737f9dd3403c91ef450150eae62a350bb54,21354634421,224999268,build,push,arm,completed,success,1,2026-01-26T10:37:00Z,2026-01-26T10:38:40Z,100.0
+Dockerfile,webdevops,Dockerfile,de2a946c9d10fb430744b3be888096ccd222e4b9,21354603516,224999268,build,push,arm,completed,cancelled,1,2026-01-26T10:35:52Z,2026-01-26T10:36:21Z,29.0
+Dockerfile,webdevops,Dockerfile,77b001df99319d6719570b010a90740385188576,21352387061,224999268,build,push,arm,completed,success,1,2026-01-26T09:19:32Z,2026-01-26T10:01:15Z,2503.0
+Dockerfile,webdevops,Dockerfile,c18be40d8bd29288d4033cabe756eb7344eeea9a,21351300329,224999268,build,push,arm,completed,failure,1,2026-01-26T08:39:34Z,2026-01-26T09:13:12Z,2018.0
+Dockerfile,webdevops,Dockerfile,aeea6b57a829e9885bb0a763ae1bcf326cfb9a2e,21333691082,224999268,build,push,arm,completed,success,4,2026-01-25T18:12:46Z,2026-01-25T18:13:08Z,22.0
+Dockerfile,webdevops,Dockerfile,e5d5d10743f64a295e6d55ce12f55a756f9a89b7,21332993476,224999268,build,push,arm,completed,failure,3,2026-01-25T13:56:14Z,2026-01-25T14:10:21Z,847.0
+Dockerfile,webdevops,Dockerfile,02e7c42b9369f1a1233db130e6c3b25811923b5f,21332948386,224999268,build,push,arm,completed,failure,1,2026-01-25T12:56:07Z,2026-01-25T12:58:03Z,116.0
+Dockerfile,webdevops,Dockerfile,ded6d87bcc8e88f0ccd3010c1e03196ffd2f049f,21332322784,224999268,build,push,arm,completed,failure,2,2026-01-25T12:40:57Z,2026-01-25T12:41:38Z,41.0
+Dockerfile,webdevops,Dockerfile,db39d6d06708142f3318d702bea9d51eec91fb9e,21332202267,224999268,build,push,arm,completed,failure,1,2026-01-25T11:57:39Z,2026-01-25T11:59:29Z,110.0
+Dockerfile,webdevops,Dockerfile,2a8a7659b0e1c5e48d1299c3dae2d799af32a0e8,21331682301,224999268,build,push,arm,completed,failure,2,2026-01-25T11:50:49Z,2026-01-25T11:51:39Z,50.0
+Dockerfile,webdevops,Dockerfile,41b0c9ac19fb58cfb295e9cef68240e421115d3e,21331613520,224999268,build,push,arm,completed,cancelled,1,2026-01-25T11:09:42Z,2026-01-25T11:58:07Z,2905.0
+Dockerfile,webdevops,Dockerfile,30dfa2d02ff90d2fea55aefc406f9f915422b191,21331287757,224999268,build,push,arm,completed,failure,1,2026-01-25T10:42:40Z,2026-01-25T10:43:53Z,73.0
+Dockerfile,webdevops,Dockerfile,2bf050c94eefdf86ab2fd65345e8412934fa820e,21330156303,224999268,build,push,arm,completed,success,1,2026-01-25T09:09:36Z,2026-01-25T09:11:13Z,97.0
+Dockerfile,webdevops,Dockerfile,f67ae170e4bfd7cc54d63dbcb727f88d2bec8baf,21329690048,224999268,build,push,arm,completed,success,2,2026-01-25T09:07:27Z,2026-01-25T09:08:54Z,87.0
+Dockerfile,webdevops,Dockerfile,4aa129eebde67c79bdec82198e787013326185ec,21314515083,224999268,build,push,arm,completed,success,1,2026-01-24T11:38:19Z,2026-01-24T11:39:27Z,68.0
+Dockerfile,webdevops,Dockerfile,65c8f5b0e3a040a0cd0b10b794f10feed46e9f3a,21314442961,224999268,build,push,arm,completed,failure,1,2026-01-24T11:32:16Z,2026-01-24T11:32:45Z,29.0
+Dockerfile,webdevops,Dockerfile,d829c98fb68337fd9c18f278e38bb68c38a4f7e9,21314427651,224999268,build,push,arm,completed,failure,1,2026-01-24T11:31:00Z,2026-01-24T11:31:27Z,27.0
+Dockerfile,webdevops,Dockerfile,41aae20a4b40c92cb683bf8ed183c6fe87b2070b,21314406244,224999268,build,push,arm,completed,failure,1,2026-01-24T11:29:21Z,2026-01-24T11:29:47Z,26.0
+Dockerfile,webdevops,Dockerfile,5c3c576b2977fe635f86c2b40dac7016dd2ec43a,21314142445,224999268,build,push,arm,completed,failure,1,2026-01-24T11:07:16Z,2026-01-24T11:08:01Z,45.0
+Dockerfile,webdevops,Dockerfile,3fc723033bb76b396efc68a96aea025cca278063,21314097475,224999268,build,push,arm,completed,failure,1,2026-01-24T11:03:41Z,2026-01-24T11:04:34Z,53.0
+Dockerfile,webdevops,Dockerfile,81723f05a4dc635468b9ff9274f387722bc4a10a,21314064002,224999268,build,push,arm,completed,failure,1,2026-01-24T11:01:04Z,2026-01-24T11:01:45Z,41.0
+Dockerfile,webdevops,Dockerfile,dac9be236849bae5b65e161928343ae6e5801fb8,21314036946,224999268,build,push,arm,completed,failure,1,2026-01-24T10:58:29Z,2026-01-24T10:59:07Z,38.0
+Dockerfile,webdevops,Dockerfile,b1933553492aff6a6886b3a1fb12c811678f6a2a,21313962307,224999268,build,push,arm,completed,failure,1,2026-01-24T10:51:38Z,2026-01-24T10:52:11Z,33.0
+Dockerfile,webdevops,Dockerfile,113714e2e0265d1b46151ec71867c3ab4f66e069,21312516057,155203920,pip in /bin for cleo - Update #1219662280,dynamic,master,completed,failure,1,2026-01-24T08:54:02Z,2026-01-24T08:54:42Z,40.0
+Dockerfile,webdevops,Dockerfile,113714e2e0265d1b46151ec71867c3ab4f66e069,21312515294,224999268,build,push,master,completed,success,1,2026-01-24T08:53:56Z,2026-01-24T09:19:51Z,1555.0
+Dockerfile,webdevops,Dockerfile,146a08fb7ac492f6191f4ab199ea37d26429bb67,21312223590,224999268,build,pull_request,fix/530,completed,failure,2,2026-01-24T08:30:14Z,2026-01-24T08:30:47Z,33.0
+Dockerfile,webdevops,Dockerfile,896c5dc14abf8551755ee371cda191453416fcb1,21175336609,224999268,build,pull_request,dependabot/composer/ci/symfony/process-6.4.14,completed,success,1,2026-01-20T14:34:10Z,2026-01-20T15:22:26Z,2896.0
+Dockerfile,webdevops,Dockerfile,896c5dc14abf8551755ee371cda191453416fcb1,21175334696,224999268,build,push,dependabot/composer/ci/symfony/process-6.4.14,completed,success,1,2026-01-20T14:34:07Z,2026-01-20T15:20:29Z,2782.0
+Dockerfile,webdevops,Dockerfile,d598d8759f50e93edda4ca0c0fdcb2c83d43697a,21175312409,155203920,composer in /ci for symfony/process - Update #1214608162,dynamic,master,completed,success,1,2026-01-20T14:33:29Z,2026-01-20T14:34:07Z,38.0
+Dockerfile,webdevops,Dockerfile,d598d8759f50e93edda4ca0c0fdcb2c83d43697a,21175311549,155203920,pip in /bin for cleo - Update #1214608144,dynamic,master,completed,failure,1,2026-01-20T14:33:27Z,2026-01-20T14:34:16Z,49.0
+Dockerfile,webdevops,Dockerfile,d598d8759f50e93edda4ca0c0fdcb2c83d43697a,21175307827,224999268,build,push,master,completed,success,1,2026-01-20T14:33:20Z,2026-01-20T15:21:11Z,2871.0
+Dockerfile,webdevops,Dockerfile,4334151319943f72d4f570f93889a32e75b27775,21173166763,224999268,build,pull_request,github-actions,completed,success,1,2026-01-20T13:25:42Z,2026-01-20T13:56:48Z,1866.0
+Dockerfile,webdevops,Dockerfile,4334151319943f72d4f570f93889a32e75b27775,21173165880,224999268,build,push,github-actions,completed,success,1,2026-01-20T13:25:40Z,2026-01-20T13:58:06Z,1946.0
+Dockerfile,webdevops,Dockerfile,4f3c19b4f8834051ff22a31e19c086bdf9c16d63,21172016474,224999268,build,pull_request,github-actions,completed,failure,1,2026-01-20T12:46:36Z,2026-01-20T13:17:40Z,1864.0
+Dockerfile,webdevops,Dockerfile,4f3c19b4f8834051ff22a31e19c086bdf9c16d63,21172015514,224999268,build,push,github-actions,completed,failure,1,2026-01-20T12:46:34Z,2026-01-20T13:19:06Z,1952.0
+Dockerfile,webdevops,Dockerfile,add11e209edfffe5e7ddf77ee8cac0167a195f2f,21171952470,224999268,build,pull_request,github-actions,completed,failure,1,2026-01-20T12:44:24Z,2026-01-20T12:45:05Z,41.0
+Dockerfile,webdevops,Dockerfile,add11e209edfffe5e7ddf77ee8cac0167a195f2f,21171951362,224999268,build,push,github-actions,completed,failure,1,2026-01-20T12:44:22Z,2026-01-20T12:45:02Z,40.0
+Dockerfile,webdevops,Dockerfile,827f957899eac697cbf4443465f430f3cca34a4e,21171905883,224999268,build,pull_request,github-actions,completed,failure,1,2026-01-20T12:42:49Z,2026-01-20T12:42:59Z,10.0
+Dockerfile,webdevops,Dockerfile,827f957899eac697cbf4443465f430f3cca34a4e,21171904088,224999268,build,push,github-actions,completed,failure,1,2026-01-20T12:42:45Z,2026-01-20T12:42:52Z,7.0
+Dockerfile,webdevops,Dockerfile,54ac4e4f6367da237d59ceda1c7cfe9d95288db5,21170960656,224999268,build,pull_request,github-actions,completed,failure,1,2026-01-20T12:09:45Z,2026-01-20T12:42:15Z,1950.0
+Dockerfile,webdevops,Dockerfile,54ac4e4f6367da237d59ceda1c7cfe9d95288db5,21170959347,224999268,build,push,github-actions,completed,failure,1,2026-01-20T12:09:42Z,2026-01-20T12:41:46Z,1924.0
+Dockerfile,webdevops,Dockerfile,9ef35381b5f6fd185bede509d78e668ce10e1efb,21169617018,224999268,build,pull_request,github-actions,completed,failure,1,2026-01-20T11:21:26Z,2026-01-20T11:59:56Z,2310.0
+Dockerfile,webdevops,Dockerfile,9ef35381b5f6fd185bede509d78e668ce10e1efb,21169615834,224999268,build,push,github-actions,completed,failure,1,2026-01-20T11:21:24Z,2026-01-20T11:59:15Z,2271.0
+Dockerfile,webdevops,Dockerfile,4d67e7fc16335108818e91497c470b7f1f60b47d,21169594299,224999268,build,pull_request,github-actions,completed,cancelled,1,2026-01-20T11:20:40Z,2026-01-20T11:21:43Z,63.0
+Dockerfile,webdevops,Dockerfile,4d67e7fc16335108818e91497c470b7f1f60b47d,21169576093,224999268,build,push,github-actions,completed,failure,1,2026-01-20T11:19:58Z,2026-01-20T11:52:51Z,1973.0
+Dockerfile,webdevops,Dockerfile,2bb26da13cb74d95473ef175c5180aab247deeaf,21167727048,224999268,build,push,github-actions,completed,failure,1,2026-01-20T10:16:43Z,2026-01-20T10:45:21Z,1718.0
+Dockerfile,webdevops,Dockerfile,987ffe61f00068bff1fa8d36344b6576eb37e6ca,21165478411,224999268,build,push,github-actions,completed,cancelled,1,2026-01-20T09:02:06Z,2026-01-20T10:20:18Z,4692.0
+Dockerfile,webdevops,Dockerfile,706fdb3016d044f42870bf88868433ade8d58f2a,21165379965,224999268,.github/workflows/build.yaml,push,github-actions,completed,failure,1,2026-01-20T08:58:35Z,2026-01-20T08:58:35Z,0.0
+Dockerfile,webdevops,Dockerfile,7110897c4e5b2b3ff8618aa4f1ee53f22e857ff0,21145885090,224999268,build,push,github-actions,completed,success,1,2026-01-19T17:06:48Z,2026-01-19T17:14:46Z,478.0
+Dockerfile,webdevops,Dockerfile,a1def1b6a38e6763a8288c57b125c32bc1c068eb,21145589668,224999268,build,push,github-actions,completed,failure,1,2026-01-19T16:56:17Z,2026-01-19T17:00:11Z,234.0
+Dockerfile,webdevops,Dockerfile,d82bf2d00743d6dab2a160b4c25636f108eb0862,21145386244,224999268,build,push,github-actions,completed,success,1,2026-01-19T16:48:57Z,2026-01-19T16:51:56Z,179.0
+Dockerfile,webdevops,Dockerfile,58bb4c1566d808f78b8579319d9d68d9530dda75,21145311952,224999268,build,push,github-actions,completed,failure,1,2026-01-19T16:46:07Z,2026-01-19T16:47:52Z,105.0
+Dockerfile,webdevops,Dockerfile,cc00950d6a81b4b59dc728b94d6522d9696273cf,21145155691,224999268,build,push,github-actions,completed,failure,1,2026-01-19T16:40:18Z,2026-01-19T16:42:16Z,118.0
+Dockerfile,webdevops,Dockerfile,23284c6d39785fc381b05a633d66af03372e1e24,21145013509,224999268,build,push,github-actions,completed,failure,1,2026-01-19T16:35:10Z,2026-01-19T16:37:04Z,114.0
+Dockerfile,webdevops,Dockerfile,752b2991b02ae4aa17d704903a3e5e1d01877196,21144932153,224999268,build,push,github-actions,completed,failure,1,2026-01-19T16:32:16Z,2026-01-19T16:34:26Z,130.0
+Dockerfile,webdevops,Dockerfile,58ca416ff0a77e25fa25d231a37af46fa151e09c,21144861658,224999268,.github/workflows/build.yaml,push,github-actions,completed,failure,1,2026-01-19T16:29:49Z,2026-01-19T16:29:49Z,0.0
+Dockerfile,webdevops,Dockerfile,e3f53cdc0906d8ddda663d52b5c552be3fa64f56,21144236722,224999268,build,push,github-actions,completed,success,1,2026-01-19T16:08:35Z,2026-01-19T16:09:33Z,58.0
+Dockerfile,webdevops,Dockerfile,adb5d0dca3058572ecd80a23f2c231983d3edac4,21144159150,224999268,build,push,github-actions,completed,success,2,2026-01-19T16:07:38Z,2026-01-19T16:08:19Z,41.0
+Dockerfile,webdevops,Dockerfile,c7c6d13aef2a8b32649984eea63fe14f40e25b93,21144115200,224999268,build,push,github-actions,completed,success,1,2026-01-19T16:04:43Z,2026-01-19T16:05:07Z,24.0
+Dockerfile,webdevops,Dockerfile,20efb93be2d3803724b544014a93894cc5280586,21144019593,224999268,build,push,github-actions,completed,failure,1,2026-01-19T16:01:34Z,2026-01-19T16:01:56Z,22.0
+Dockerfile,webdevops,Dockerfile,dc4e5449a3b3e01dbfcb731d1e5b8211329ba790,21143987177,224999268,build,push,github-actions,completed,failure,1,2026-01-19T16:00:31Z,2026-01-19T16:00:52Z,21.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,861e753029b4ad1eb1a1c732ce958dd48eedc66d,19738906243,210532527,app,push,main,completed,success,1,2025-11-27T14:06:42Z,2025-11-27T14:08:13Z,91.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,abb7ee93d54d5c2333ea066350bf24c0acc452b0,19738688596,210532527,app,push,main,completed,cancelled,1,2025-11-27T13:58:56Z,2025-11-27T13:59:47Z,51.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,aa9e659ad91d169e2e85896c659b76e810dc6ae6,19738206297,210532527,app,push,main,completed,success,1,2025-11-27T13:40:36Z,2025-11-27T13:42:12Z,96.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,874970ab50d2f3a86042e5035c2b955508562d0d,19709445077,210532527,app,push,main,completed,success,1,2025-11-26T15:45:29Z,2025-11-26T15:47:07Z,98.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,2ae097ee4e2e246bc4ddbd07c73b44883f54dc2a,19706715386,210532527,app,push,main,completed,success,1,2025-11-26T14:15:03Z,2025-11-26T14:16:26Z,83.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,3a2b746d15df2e2e829b3acb342a57981de6aabc,19706019710,210532527,app,push,main,completed,success,2,2025-11-26T13:54:09Z,2025-11-26T13:55:07Z,58.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,8a7a544fb35bb6fce34f27b1315c4656d2c467c8,19705393160,210532527,app,push,main,completed,cancelled,2,2025-11-26T13:46:29Z,2025-11-26T13:47:34Z,65.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,cffcc322b2a00daa6e8c907348a0d5d599193189,19704220804,210532527,app,push,main,completed,success,1,2025-11-26T12:47:07Z,2025-11-26T12:48:47Z,100.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,40986cf603af293267211bd359de3f1add0d9a5f,19704070355,210532527,app,push,main,completed,failure,1,2025-11-26T12:41:37Z,2025-11-26T12:42:38Z,61.0
+secure-ci-cd,Amitabh-DevOps,secure-ci-cd,768ba477bddc479ffe52dc80679d016af775f7a2,19703794974,210532527,app,push,main,completed,success,1,2025-11-26T12:31:12Z,2025-11-26T12:31:53Z,41.0
 sentilytics-devsecops,KairaviPadhariya,sentilytics-devsecops,58daa28aeb19014a896e0f7597fc0b0daa3724ca,28433076230,296751090,Docker Build and Push,push,main,completed,success,1,2026-06-30T09:06:27Z,2026-06-30T09:11:48Z,321.0
 sentilytics-devsecops,KairaviPadhariya,sentilytics-devsecops,58daa28aeb19014a896e0f7597fc0b0daa3724ca,28433076143,296308332,Trivy Security Scan,push,main,completed,success,1,2026-06-30T09:06:27Z,2026-06-30T09:06:45Z,18.0
 sentilytics-devsecops,KairaviPadhariya,sentilytics-devsecops,58daa28aeb19014a896e0f7597fc0b0daa3724ca,28433076131,296206347,Sentilytics CI Pipeline,push,main,completed,success,1,2026-06-30T09:06:27Z,2026-06-30T09:08:07Z,100.0

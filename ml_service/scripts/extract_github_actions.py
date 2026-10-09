@@ -7,6 +7,7 @@ from datetime import datetime
 from dotenv import load_dotenv
 
 import requests
+from requests.exceptions import RequestException
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -20,6 +21,8 @@ RUNS_OUTPUT = RAW_DIR / "github_action_runs.csv"
 JOBS_OUTPUT = RAW_DIR / "github_action_jobs.csv"
 
 API_BASE = "https://api.github.com"
+HTTP_MAX_ATTEMPTS = 4
+HTTP_RETRY_DELAY_SECONDS = 1
 
 def headers():
     h = {
@@ -33,22 +36,53 @@ def headers():
 
 
 def github_get(url, params=None):
-    response = requests.get(
-        url,
-        headers=headers(),
-        params=params,
-        timeout=30
-    )
+    for attempt in range(1, HTTP_MAX_ATTEMPTS + 1):
+        try:
+            response = requests.get(
+                url,
+                headers=headers(),
+                params=params,
+                timeout=30
+            )
 
-    if response.status_code != 200:
+            if response.status_code == 200:
+                return response.json()
+
+            # GitHub may temporarily throttle requests or return a server
+            # error. Retry those responses with the same bounded backoff.
+            retryable = (
+                response.status_code == 429
+                or response.status_code >= 500
+            )
+            if not retryable:
+                print(f"[HTTP {response.status_code}] {url}")
+                print(response.text[:300])
+                return None
+
+            detail = f"HTTP {response.status_code}"
+            response_text = response.text[:300]
+
+        except RequestException as error:
+            # Includes truncated chunked responses (ChunkedEncodingError),
+            # connection drops, and timeouts raised while reading the body.
+            detail = f"{type(error).__name__}: {error}"
+            response_text = ""
+
+        if attempt == HTTP_MAX_ATTEMPTS:
+            print(
+                f"[ERROR] GitHub request failed after {attempt} attempts: "
+                f"{url} ({detail})"
+            )
+            if response_text:
+                print(response_text)
+            return None
+
+        delay = HTTP_RETRY_DELAY_SECONDS * (2 ** (attempt - 1))
         print(
-            f"[HTTP {response.status_code}] "
-            f"{url}"
+            f"[RETRY {attempt}/{HTTP_MAX_ATTEMPTS - 1}] "
+            f"{detail}; retrying in {delay}s: {url}"
         )
-        print(response.text[:300])
-        return None
-
-    return response.json()
+        time.sleep(delay)
 
 
 def git_command(repo_path, args):

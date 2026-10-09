@@ -1,3 +1,10 @@
+https://github.com/Amitabh-DevOps/secure-ci-cd.git
+https://github.com/tazbin/ci-cd-pipeline.git
+https://github.com/khaleeluddin9912/-nodejs-demo-app.git
+https://github.com/yash07-code/Elevate-Labs-Task-1.git
+https://github.com/msravanthi674/ci-cd-pipeline-with-docker.git
+https://github.com/webdevops/Dockerfile.git
+https://github.com/KairaviPadhariya/ElderSafe.git
 https://github.com/KairaviPadhariya/sentilytics-devsecops.git
 https://github.com/fdhhhdjd/Class_CI-CD.git
 https://github.com/NotHarshhaa/CI-CD_EKS-GitHub_Actions.git
