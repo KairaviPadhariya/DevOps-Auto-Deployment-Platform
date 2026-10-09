@@ -1,0 +1,14 @@
+﻿repository,ci_cd_present,workflow_count,workflow_name,workflow_path,build_keyword,test_keyword,deploy_keyword,docker_keyword,push_keyword,pull_request_trigger,push_trigger
+action-nodejs-gh-pages,0,0,,,0,0,0,0,0,0,0
+CI-CD_EKS-GitHub_Actions,1,3,cd-production,.github\workflows\cd-production.yml,1,1,1,1,1,0,0
+CI-CD_EKS-GitHub_Actions,1,3,ci,.github\workflows\ci.yml,0,1,0,0,1,1,0
+CI-CD_EKS-GitHub_Actions,1,3,deployment,.github\workflows\deployment.yml,1,1,1,1,1,1,0
+Class_CI-CD,1,1,cicd-workflow,.github\workflows\cicd-workflow.yml,1,1,1,1,1,1,0
+DockerGithubActionsDeployment,1,1,cicd,.github\workflows\cicd.yml,1,1,0,1,1,1,0
+github-actions-test,1,2,feature-workflow,.github\workflows\feature-workflow.yml,0,1,0,0,1,0,0
+github-actions-test,1,2,master-workflow,.github\workflows\master-workflow.yml,1,1,1,1,1,0,0
+OpenEdgeOps,0,0,,,0,0,0,0,0,0,0
+project1,1,1,cicd-workflow,.github\workflows\cicd-workflow.yml,1,1,1,1,1,1,0
+sentilytics-devsecops,1,3,ci,.github\workflows\ci.yml,1,1,0,0,1,0,0
+sentilytics-devsecops,1,3,docker-publish,.github\workflows\docker-publish.yml,1,1,0,1,1,0,0
+sentilytics-devsecops,1,3,trivy,.github\workflows\trivy.yml,0,1,0,0,1,0,0
