@@ -1,7 +1,13 @@
 """
-Webhook Service — Phase 1
+Webhook Service — Phase 1, updated Week 7 (Prometheus instrumentation)
 Receives GitHub push webhooks, verifies the signature, checks for a
 Dockerfile, records the pipeline run, and hands off to the pipeline engine.
+
+Week 7 additions:
+  - GET /metrics endpoint exposing Prometheus text format metrics.
+  - http_requests_total counter (labels: method, endpoint, status).
+  - http_request_duration_seconds histogram (labels: method, endpoint).
+  - GET /health endpoint for readiness/liveness probes.
 
 Run: uvicorn app:app --reload --port 8001
 """
@@ -9,17 +15,76 @@ import hashlib
 import hmac
 import os
 import sqlite3
+import time
 from datetime import datetime
 import sys
 
 from fastapi import BackgroundTasks, FastAPI, Request, HTTPException
+from fastapi.responses import PlainTextResponse
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from pipeline_engine.pipeline import run_pipeline
 
+# ── Prometheus instrumentation ────────────────────────────────────────
+# Import once; safe for re-import by tests because we use the default
+# REGISTRY and guard against double-registration via try/except.
+from prometheus_client import (
+    Counter,
+    Histogram,
+    generate_latest,
+    CONTENT_TYPE_LATEST,
+    REGISTRY,
+)
+
+# Metric objects — create once at module level.
+# Using try/except so re-imports in test suites don't crash.
+try:
+    REQUEST_COUNT = Counter(
+        "http_requests_total",
+        "Total HTTP requests processed",
+        ["method", "endpoint", "status"],
+    )
+    REQUEST_DURATION = Histogram(
+        "http_request_duration_seconds",
+        "HTTP request duration in seconds",
+        ["method", "endpoint"],
+        buckets=[0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0],
+    )
+except ValueError:
+    # Already registered (e.g. during test re-imports)
+    from prometheus_client import CollectorRegistry
+    REQUEST_COUNT = REGISTRY._names_to_collectors.get(
+        "http_requests_total",
+        Counter("http_requests_total_dup", "dup", ["method", "endpoint", "status"]),
+    )
+    REQUEST_DURATION = REGISTRY._names_to_collectors.get(
+        "http_request_duration_seconds",
+        Histogram("http_request_duration_seconds_dup", "dup", ["method", "endpoint"]),
+    )
+
+
+# ── Application ───────────────────────────────────────────────────────
 app = FastAPI(title="Webhook Service")
 
 DB_PATH = os.getenv("DB_PATH", "db/platform.db")
+
+# Route template mapping — keeps label cardinality bounded.
+# Unknown paths get normalized to "/other".
+_ROUTE_TEMPLATES = {
+    "/webhook/github",
+    "/repositories/connect",
+    "/metrics",
+    "/health",
+    "/",
+}
+
+
+def _normalize_path(path: str) -> str:
+    """Return the route template for a path, avoiding unbounded cardinality."""
+    if path in _ROUTE_TEMPLATES:
+        return path
+    return "/other"
+
 
 def verify_signature(
     payload_body: bytes,
@@ -42,6 +107,60 @@ def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+# ── Middleware: instrument every request ──────────────────────────────
+@app.middleware("http")
+async def prometheus_middleware(request: Request, call_next):
+    """Records request count and duration for all endpoints except /metrics."""
+    path = _normalize_path(request.url.path)
+    method = request.method
+
+    # Don't instrument the /metrics endpoint itself (avoids recursion noise)
+    if path == "/metrics":
+        return await call_next(request)
+
+    start = time.time()
+    try:
+        response = await call_next(request)
+        status = str(response.status_code)
+    except Exception:
+        status = "500"
+        raise
+    finally:
+        duration = time.time() - start
+        REQUEST_COUNT.labels(method=method, endpoint=path, status=status).inc()
+        REQUEST_DURATION.labels(method=method, endpoint=path).observe(duration)
+
+    return response
+
+
+# ── Health endpoint (for K8s probes) ──────────────────────────────────
+@app.get("/health")
+async def health():
+    return {"status": "healthy"}
+
+
+# ── Root endpoint ─────────────────────────────────────────────────────
+@app.get("/")
+async def root():
+    return {
+        "service": "predictive-auto-deploy",
+        "status": "running",
+        "endpoints": ["/webhook/github", "/repositories/connect", "/metrics", "/health"],
+    }
+
+
+# ── Prometheus metrics endpoint ───────────────────────────────────────
+@app.get("/metrics")
+async def metrics():
+    """Expose Prometheus metrics in text exposition format.
+    Prometheus scrapes this endpoint via the pod annotation
+    prometheus.io/scrape=true, prometheus.io/port=8080."""
+    return PlainTextResponse(
+        content=generate_latest(REGISTRY),
+        media_type=CONTENT_TYPE_LATEST,
+    )
 
 
 @app.post("/webhook/github")
