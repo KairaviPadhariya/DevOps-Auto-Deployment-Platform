@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from datetime import datetime
 import pandas as pd
 
 
@@ -672,10 +673,25 @@ def main():
     dataset = dataset.loc[:, ~dataset.columns.duplicated()].copy()
 
     # Save
-    dataset.to_csv(OUTPUT_FILE, index=False)
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        dataset.to_csv(OUTPUT_FILE, index=False)
+        output_file = OUTPUT_FILE
+    except PermissionError:
+        # On Windows, an open CSV (for example in Excel) can prevent overwrite.
+        # Preserve the generated dataset under a timestamped name in that case.
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        output_file = OUTPUT_FILE.with_name(
+            f"{OUTPUT_FILE.stem}_{timestamp}{OUTPUT_FILE.suffix}"
+        )
+        dataset.to_csv(output_file, index=False)
+        print(
+            f"[WARNING] Could not overwrite {OUTPUT_FILE}. "
+            "Close the file if it is open, then rerun to replace it."
+        )
 
     print("\n[SUCCESS] Dataset generated.")
-    print(f"[INFO] Output: {OUTPUT_FILE}")
+    print(f"[INFO] Output: {output_file}")
     print(f"[INFO] Rows: {len(dataset)}")
     print(f"[INFO] Columns: {len(dataset.columns)}")
 

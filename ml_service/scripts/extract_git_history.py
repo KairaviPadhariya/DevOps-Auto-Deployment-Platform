@@ -1,7 +1,11 @@
 from pathlib import Path
 import subprocess
-import csv
 import re
+from repository_progress import (
+    append_csv_rows,
+    is_repository_complete,
+    mark_repository_complete,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
@@ -272,8 +276,6 @@ def main():
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
 
-    all_rows = []
-
     repositories = [
         path
         for path in CLONED_DIR.iterdir()
@@ -283,32 +285,18 @@ def main():
     print(f"Repositories found: {len(repositories)}")
 
     for repo in repositories:
-        all_rows.extend(process_repository(repo))
-
-    if not all_rows:
-        print("No commit data found.")
-        return
-
-    fieldnames = list(all_rows[0].keys())
-
-    with open(
-        OUTPUT_FILE,
-        "w",
-        newline="",
-        encoding="utf-8-sig"
-    ) as file:
-
-        writer = csv.DictWriter(
-            file,
-            fieldnames=fieldnames
-        )
-
-        writer.writeheader()
-        writer.writerows(all_rows)
+        if is_repository_complete("git_history", repo.name, [OUTPUT_FILE]):
+            print(f"[SKIP] Already processed: {repo.name}")
+            continue
+        try:
+            rows = process_repository(repo)
+            append_csv_rows(OUTPUT_FILE, rows)
+            mark_repository_complete("git_history", repo.name)
+        except Exception as exc:
+            print(f"[ERROR] {repo.name}: {exc}")
 
     print("\n================================")
     print("Git history extraction complete")
-    print(f"Rows: {len(all_rows)}")
     print(f"Output: {OUTPUT_FILE}")
     print("================================")
 
