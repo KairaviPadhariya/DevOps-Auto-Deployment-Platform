@@ -1,5 +1,4 @@
 import os
-import csv
 import time
 import subprocess
 from pathlib import Path
@@ -8,6 +7,11 @@ from dotenv import load_dotenv
 
 import requests
 from requests.exceptions import RequestException
+from repository_progress import (
+    append_csv_rows,
+    is_repository_complete,
+    mark_repository_complete,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -436,36 +440,11 @@ def process_repository(repo_path):
     return run_rows, job_rows
 
 
-def write_csv(path, rows):
-    if not rows:
-        return
-
-    with open(
-        path,
-        "w",
-        newline="",
-        encoding="utf-8-sig"
-    ) as file:
-
-        writer = csv.DictWriter(
-            file,
-            fieldnames=list(
-                rows[0].keys()
-            )
-        )
-
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def main():
     RAW_DIR.mkdir(
         parents=True,
         exist_ok=True
     )
-
-    all_runs = []
-    all_jobs = []
 
     repositories = [
         path
@@ -475,34 +454,22 @@ def main():
     ]
 
     for repo_path in repositories:
-        runs, jobs = (
-            process_repository(
-                repo_path
-            )
-        )
-
-        all_runs.extend(runs)
-        all_jobs.extend(jobs)
-
-    write_csv(
-        RUNS_OUTPUT,
-        all_runs
-    )
-
-    write_csv(
-        JOBS_OUTPUT,
-        all_jobs
-    )
+        if is_repository_complete(
+            "github_actions", repo_path.name, [RUNS_OUTPUT, JOBS_OUTPUT]
+        ):
+            print(f"[SKIP] Already processed: {repo_path.name}")
+            continue
+        try:
+            runs, jobs = process_repository(repo_path)
+            append_csv_rows(RUNS_OUTPUT, runs)
+            append_csv_rows(JOBS_OUTPUT, jobs)
+            mark_repository_complete("github_actions", repo_path.name)
+        except Exception as exc:
+            print(f"[ERROR] {repo_path.name}: {exc}")
 
     print("\n==========================")
     print("GitHub Actions extracted")
-    print(
-        f"Workflow runs: "
-        f"{len(all_runs)}"
-    )
-    print(
-        f"Jobs: {len(all_jobs)}"
-    )
+    print("Already completed repositories were skipped.")
     print("==========================")
 
 

@@ -1,5 +1,9 @@
 from pathlib import Path
-import csv
+from repository_progress import (
+    append_csv_rows,
+    is_repository_complete,
+    mark_repository_complete,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -53,8 +57,6 @@ def main():
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
 
-    rows = []
-
     repositories = [
         path
         for path in CLONED_DIR.iterdir()
@@ -62,6 +64,12 @@ def main():
     ]
 
     for repo in repositories:
+
+        if is_repository_complete("ci_features", repo.name, [OUTPUT_FILE]):
+            print(f"[SKIP] Already processed: {repo.name}")
+            continue
+
+        rows = []
 
         workflows = find_workflows(repo)
 
@@ -82,6 +90,8 @@ def main():
                 "push_trigger": 0,
             })
 
+            append_csv_rows(OUTPUT_FILE, rows)
+            mark_repository_complete("ci_features", repo.name)
             continue
 
         for workflow in workflows:
@@ -98,25 +108,8 @@ def main():
                 ),
                 **features
             })
-
-    fieldnames = list(rows[0].keys())
-
-    with open(
-        OUTPUT_FILE,
-        "w",
-        newline="",
-        encoding="utf-8-sig"
-    ) as file:
-
-        writer = csv.DictWriter(
-            file,
-            fieldnames=fieldnames
-        )
-
-        writer.writeheader()
-        writer.writerows(rows)
-
-    print(f"CI features saved to: {OUTPUT_FILE}")
+        append_csv_rows(OUTPUT_FILE, rows)
+        mark_repository_complete("ci_features", repo.name)
 
 
 if __name__ == "__main__":
