@@ -1,6 +1,10 @@
 from pathlib import Path
-import csv
 import re
+from repository_progress import (
+    append_csv_rows,
+    is_repository_complete,
+    mark_repository_complete,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -103,8 +107,6 @@ def main():
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
 
-    rows = []
-
     repositories = [
         path
         for path in CLONED_DIR.iterdir()
@@ -112,6 +114,12 @@ def main():
     ]
 
     for repo in repositories:
+
+        if is_repository_complete("docker_features", repo.name, [OUTPUT_FILE]):
+            print(f"[SKIP] Already processed: {repo.name}")
+            continue
+
+        rows = []
 
         dockerfiles = find_dockerfiles(repo)
 
@@ -133,28 +141,8 @@ def main():
                 **features
             })
 
-    if not rows:
-        print("No Dockerfiles found.")
-        return
-
-    fieldnames = list(rows[0].keys())
-
-    with open(
-        OUTPUT_FILE,
-        "w",
-        newline="",
-        encoding="utf-8-sig"
-    ) as file:
-
-        writer = csv.DictWriter(
-            file,
-            fieldnames=fieldnames
-        )
-
-        writer.writeheader()
-        writer.writerows(rows)
-
-    print(f"Docker features saved to: {OUTPUT_FILE}")
+        append_csv_rows(OUTPUT_FILE, rows)
+        mark_repository_complete("docker_features", repo.name)
 
 
 if __name__ == "__main__":

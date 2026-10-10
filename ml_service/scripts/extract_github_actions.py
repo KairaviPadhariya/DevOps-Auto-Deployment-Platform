@@ -1,5 +1,4 @@
 import os
-import csv
 import time
 import subprocess
 from pathlib import Path
@@ -7,6 +6,12 @@ from datetime import datetime
 from dotenv import load_dotenv
 
 import requests
+from requests.exceptions import RequestException
+from repository_progress import (
+    append_csv_rows,
+    is_repository_complete,
+    mark_repository_complete,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -20,6 +25,8 @@ RUNS_OUTPUT = RAW_DIR / "github_action_runs.csv"
 JOBS_OUTPUT = RAW_DIR / "github_action_jobs.csv"
 
 API_BASE = "https://api.github.com"
+HTTP_MAX_ATTEMPTS = 4
+HTTP_RETRY_DELAY_SECONDS = 1
 
 def headers():
     h = {
@@ -33,22 +40,53 @@ def headers():
 
 
 def github_get(url, params=None):
-    response = requests.get(
-        url,
-        headers=headers(),
-        params=params,
-        timeout=30
-    )
+    for attempt in range(1, HTTP_MAX_ATTEMPTS + 1):
+        try:
+            response = requests.get(
+                url,
+                headers=headers(),
+                params=params,
+                timeout=30
+            )
 
-    if response.status_code != 200:
+            if response.status_code == 200:
+                return response.json()
+
+            # GitHub may temporarily throttle requests or return a server
+            # error. Retry those responses with the same bounded backoff.
+            retryable = (
+                response.status_code == 429
+                or response.status_code >= 500
+            )
+            if not retryable:
+                print(f"[HTTP {response.status_code}] {url}")
+                print(response.text[:300])
+                return None
+
+            detail = f"HTTP {response.status_code}"
+            response_text = response.text[:300]
+
+        except RequestException as error:
+            # Includes truncated chunked responses (ChunkedEncodingError),
+            # connection drops, and timeouts raised while reading the body.
+            detail = f"{type(error).__name__}: {error}"
+            response_text = ""
+
+        if attempt == HTTP_MAX_ATTEMPTS:
+            print(
+                f"[ERROR] GitHub request failed after {attempt} attempts: "
+                f"{url} ({detail})"
+            )
+            if response_text:
+                print(response_text)
+            return None
+
+        delay = HTTP_RETRY_DELAY_SECONDS * (2 ** (attempt - 1))
         print(
-            f"[HTTP {response.status_code}] "
-            f"{url}"
+            f"[RETRY {attempt}/{HTTP_MAX_ATTEMPTS - 1}] "
+            f"{detail}; retrying in {delay}s: {url}"
         )
-        print(response.text[:300])
-        return None
-
-    return response.json()
+        time.sleep(delay)
 
 
 def git_command(repo_path, args):
@@ -402,36 +440,11 @@ def process_repository(repo_path):
     return run_rows, job_rows
 
 
-def write_csv(path, rows):
-    if not rows:
-        return
-
-    with open(
-        path,
-        "w",
-        newline="",
-        encoding="utf-8-sig"
-    ) as file:
-
-        writer = csv.DictWriter(
-            file,
-            fieldnames=list(
-                rows[0].keys()
-            )
-        )
-
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def main():
     RAW_DIR.mkdir(
         parents=True,
         exist_ok=True
     )
-
-    all_runs = []
-    all_jobs = []
 
     repositories = [
         path
@@ -441,34 +454,22 @@ def main():
     ]
 
     for repo_path in repositories:
-        runs, jobs = (
-            process_repository(
-                repo_path
-            )
-        )
-
-        all_runs.extend(runs)
-        all_jobs.extend(jobs)
-
-    write_csv(
-        RUNS_OUTPUT,
-        all_runs
-    )
-
-    write_csv(
-        JOBS_OUTPUT,
-        all_jobs
-    )
+        if is_repository_complete(
+            "github_actions", repo_path.name, [RUNS_OUTPUT, JOBS_OUTPUT]
+        ):
+            print(f"[SKIP] Already processed: {repo_path.name}")
+            continue
+        try:
+            runs, jobs = process_repository(repo_path)
+            append_csv_rows(RUNS_OUTPUT, runs)
+            append_csv_rows(JOBS_OUTPUT, jobs)
+            mark_repository_complete("github_actions", repo_path.name)
+        except Exception as exc:
+            print(f"[ERROR] {repo_path.name}: {exc}")
 
     print("\n==========================")
     print("GitHub Actions extracted")
-    print(
-        f"Workflow runs: "
-        f"{len(all_runs)}"
-    )
-    print(
-        f"Jobs: {len(all_jobs)}"
-    )
+    print("Already completed repositories were skipped.")
     print("==========================")
 
 

@@ -6,6 +6,11 @@ from pathlib import Path
 import pandas as pd
 import requests
 from dotenv import load_dotenv
+from repository_progress import (
+    append_csv_rows,
+    is_repository_complete,
+    mark_repository_complete,
+)
 
 
 # ============================================================
@@ -95,12 +100,9 @@ def get_all_pages(url, params=None):
 
 
 def write_csv(rows, filename):
-    """Write collected records to data/raw."""
+    """Append collected records to data/raw without exact duplicates."""
     path = RAW_DIR / filename
-    df = pd.DataFrame(rows)
-    df.to_csv(path, index=False)
-    print(f"[SAVED] {path} ({len(df)} rows)")
-    return df
+    append_csv_rows(path, rows)
 
 
 # ============================================================
@@ -380,31 +382,51 @@ def main():
     all_statuses = []
     all_jobs = []
     all_context = []
+    completed_repositories = []
 
     for repo in repositories:
+        output_files = [
+            RAW_DIR / "deployment_records.csv",
+            RAW_DIR / "deployment_statuses.csv",
+            RAW_DIR / "workflow_job_details.csv",
+            RAW_DIR / "repository_context.csv",
+        ]
+        if is_repository_complete("deployment_data", repo, output_files):
+            print(f"[SKIP] Already processed: {repo}")
+            continue
+
         print(f"\n[INFO] Processing {repo}")
+        succeeded = True
 
         try:
             deployments, statuses = extract_deployments(repo)
             all_deployments.extend(deployments)
             all_statuses.extend(statuses)
         except Exception as exc:
+            succeeded = False
             print(f"[ERROR] Deployment extraction failed: {exc}")
 
         try:
             all_jobs.extend(extract_workflow_jobs(repo))
         except Exception as exc:
+            succeeded = False
             print(f"[ERROR] Workflow/job extraction failed: {exc}")
 
         try:
             all_context.extend(extract_repository_context(repo))
         except Exception as exc:
+            succeeded = False
             print(f"[ERROR] Repository context failed: {exc}")
+
+        if succeeded:
+            completed_repositories.append(repo)
 
     write_csv(all_deployments, "deployment_records.csv")
     write_csv(all_statuses, "deployment_statuses.csv")
     write_csv(all_jobs, "workflow_job_details.csv")
     write_csv(all_context, "repository_context.csv")
+    for repo in completed_repositories:
+        mark_repository_complete("deployment_data", repo)
 
     print("\n[DONE] Extraction finished.")
 
