@@ -33,6 +33,7 @@ htmlcov/
 ml_service/model.joblib
 db/platform.db
 ml_service/data/
+ml_service/scripts/model.md
 
 # OS / editor files
 .DS_Store
