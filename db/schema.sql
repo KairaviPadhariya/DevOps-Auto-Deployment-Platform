@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS deployments (
     pipeline_run_id INTEGER NOT NULL REFERENCES pipeline_runs(id),
     status          TEXT CHECK(status IN ('deploying','live','rolled_back','failed')) DEFAULT 'deploying',
     deployed_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
-    image_tag       TEXT
+    image_tag       TEXT,
+    environment     TEXT NOT NULL DEFAULT 'development'
 );
 
 CREATE TABLE IF NOT EXISTS metrics (
@@ -50,7 +51,7 @@ CREATE TABLE IF NOT EXISTS metrics (
 CREATE TABLE IF NOT EXISTS rollback_events (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     deployment_id   INTEGER NOT NULL REFERENCES deployments(id),
-    trigger_type    TEXT CHECK(trigger_type IN ('high_risk_score','anomaly_detected','manual')) NOT NULL,
+    trigger_type    TEXT CHECK(trigger_type IN ('high_risk_score','anomaly_detected','manual','manual_api','manual_cli')) NOT NULL,
     triggered_by    TEXT,               -- 'system' or a user id, for manual rollbacks
     reason          TEXT,
     rolled_back_at  DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -59,3 +60,4 @@ CREATE TABLE IF NOT EXISTS rollback_events (
 CREATE INDEX IF NOT EXISTS idx_runs_repo ON pipeline_runs(repository_id);
 CREATE INDEX IF NOT EXISTS idx_deploy_run ON deployments(pipeline_run_id);
 CREATE INDEX IF NOT EXISTS idx_metrics_deploy ON metrics(deployment_id);
+CREATE INDEX IF NOT EXISTS idx_deploy_env ON deployments(environment);

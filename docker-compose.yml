@@ -2,9 +2,11 @@ version: "3.9"
 
 services:
   webhook-service:
-    build: ./webhook_service
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
-      - "8001:8001"
+      - "8001:8080"
     environment:
       - DB_PATH=/data/platform.db
       - GITHUB_WEBHOOK_SECRET=${GITHUB_WEBHOOK_SECRET:-changeme}

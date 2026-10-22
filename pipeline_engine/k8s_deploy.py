@@ -115,11 +115,110 @@ def check_rollout_health(namespace: str, app_name: str) -> bool:
         return False
 
 
-def rollback_deployment(namespace: str, app_name: str):
-    """Rolls back to the previous ReplicaSet — used by the auto-rollback
-    feature (Phase 5, and already wired up by the Week 6 anomaly detector)."""
-    _kubectl(["rollout", "undo", f"deployment/{app_name}", "-n", namespace])
+def check_image_available(image_tag: str, env: dict | None = None) -> bool:
+    """Checks whether the given Docker image tag exists locally in Docker."""
+    if not image_tag or ":" not in image_tag:
+        return False
+    try:
+        cmd = ["docker", "images", "-q", image_tag]
+        res = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=10)
+        return res.returncode == 0 and bool(res.stdout.strip())
+    except Exception as e:
+        print(f"[K8S] Image availability check failed ({e})")
+        return False
+
+
+def rollback_to_image(namespace: str, app_name: str, image_tag: str):
+    """Restore a specific recorded image version into Kubernetes.
+    Validates namespace, deployment existence, applies image, waits for rollout,
+    and confirms pod health before succeeding."""
+    import re
+    app_name = re.sub(r"[^a-z0-9-]", "-", app_name.lower()).strip("-")[:63]
+
+    if not image_tag or ":" not in image_tag:
+        raise ValueError(f"Invalid image tag: {image_tag!r}")
+    if image_tag.strip().endswith(":latest"):
+        raise ValueError(f"Image tag cannot be 'latest': {image_tag!r}")
+
+    # Verify namespace exists
+    ns_check = _kubectl(["get", "namespace", namespace], check=False)
+    if ns_check.returncode != 0:
+        raise RuntimeError(f"Kubernetes namespace '{namespace}' does not exist")
+
+    # Verify deployment exists
+    dep_check = _kubectl(["get", "deployment", app_name, "-n", namespace], check=False)
+    if dep_check.returncode != 0:
+        raise RuntimeError(
+            f"Kubernetes deployment '{app_name}' does not exist in namespace '{namespace}'"
+        )
+
+    print(f"[K8S] Setting image on deployment/{app_name} to {image_tag}")
     _kubectl([
-        "rollout", "status", f"deployment/{app_name}",
-        "-n", namespace, "--timeout=60s",
+        "set", "image",
+        f"deployment/{app_name}",
+        f"{app_name}={image_tag}",
+        "-n", namespace,
     ])
+
+    print(f"[K8S] Waiting for rollout of deployment/{app_name} to finish")
+    _kubectl([
+        "rollout", "status",
+        f"deployment/{app_name}",
+        "-n", namespace,
+        "--timeout=60s",
+    ])
+
+    # Confirm health before reporting success
+    healthy = check_rollout_health(namespace, app_name)
+    if not healthy:
+        raise RuntimeError(
+            f"Rollout of image '{image_tag}' for {app_name} in {namespace} failed health checks"
+        )
+    print(f"[K8S] Rollback to image {image_tag} succeeded and is healthy")
+    return True
+
+
+def rollback_deployment(namespace: str, app_name: str):
+    """Rolls back the deployment to the previous version.
+    Maintains compatibility with Week 6 anomaly detector.
+    Attempts to identify the previous live/known-good deployment from SQLite;
+    if found, rolls back to that exact image. Otherwise, falls back to kubectl rollout undo."""
+    import re
+    app_name = re.sub(r"[^a-z0-9-]", "-", app_name.lower()).strip("-")[:63]
+
+    prev_image = None
+    try:
+        import sqlite3
+        db_path = os.getenv("DB_PATH", "db/platform.db")
+        if os.path.exists(db_path):
+            conn = sqlite3.connect(db_path)
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            row = cur.execute(
+                """SELECT d.image_tag FROM deployments d
+                   JOIN pipeline_runs pr ON d.pipeline_run_id = pr.id
+                   JOIN repositories r ON pr.repository_id = r.id
+                   WHERE (r.k8s_namespace = ? OR r.name = ?)
+                     AND d.status IN ('live', 'rolled_back')
+                     AND d.image_tag IS NOT NULL
+                   ORDER BY d.id DESC LIMIT 1 OFFSET 1""",
+                (namespace, app_name),
+            ).fetchone()
+            if row and row["image_tag"]:
+                prev_image = row["image_tag"]
+            conn.close()
+    except Exception as e:
+        print(f"[K8S] Notice: Could not lookup previous image from DB ({e})")
+
+    if prev_image:
+        print(f"[K8S] Rolling back {app_name} to previous recorded image: {prev_image}")
+        rollback_to_image(namespace, app_name, prev_image)
+    else:
+        print(f"[K8S] Rolling back {app_name} via kubectl rollout undo")
+        _kubectl(["rollout", "undo", f"deployment/{app_name}", "-n", namespace])
+        _kubectl([
+            "rollout", "status", f"deployment/{app_name}",
+            "-n", namespace, "--timeout=60s",
+        ])
+        if not check_rollout_health(namespace, app_name):
+            raise RuntimeError(f"Rollout undo for {app_name} failed health checks")

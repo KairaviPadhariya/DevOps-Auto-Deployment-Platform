@@ -23,7 +23,7 @@ import os
 import sqlite3
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from pipeline_engine.k8s_deploy import rollback_deployment
@@ -74,7 +74,6 @@ def is_anomalous(metric_row) -> list[str]:
     return reasons
 
 
-from datetime import datetime, timezone, timedelta
 
 def _is_metric_fresh(metric_row) -> bool:
     """Returns True if the metric was recorded recently enough to act on."""

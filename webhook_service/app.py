@@ -16,14 +16,15 @@ import hmac
 import os
 import sqlite3
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 import sys
 
+from typing import Any
 from fastapi import BackgroundTasks, FastAPI, Request, HTTPException
 from fastapi.responses import PlainTextResponse
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-from pipeline_engine.pipeline import run_pipeline
+from pipeline_engine.pipeline import run_pipeline, rollback_to_deployment
 
 # ── Prometheus instrumentation ────────────────────────────────────────
 # Import once; safe for re-import by tests because we use the default
@@ -38,6 +39,8 @@ from prometheus_client import (
 
 # Metric objects — create once at module level.
 # Using try/except so re-imports in test suites don't crash.
+REQUEST_COUNT: Any
+REQUEST_DURATION: Any
 try:
     REQUEST_COUNT = Counter(
         "http_requests_total",
@@ -73,6 +76,7 @@ DB_PATH = os.getenv("DB_PATH", "db/platform.db")
 _ROUTE_TEMPLATES = {
     "/webhook/github",
     "/repositories/connect",
+    "/deployments/{id}/rollback",
     "/metrics",
     "/health",
     "/",
@@ -83,6 +87,8 @@ def _normalize_path(path: str) -> str:
     """Return the route template for a path, avoiding unbounded cardinality."""
     if path in _ROUTE_TEMPLATES:
         return path
+    if path.startswith("/deployments/") and path.endswith("/rollback"):
+        return "/deployments/{id}/rollback"
     return "/other"
 
 
@@ -121,6 +127,7 @@ async def prometheus_middleware(request: Request, call_next):
         return await call_next(request)
 
     start = time.time()
+    status = "500"
     try:
         response = await call_next(request)
         status = str(response.status_code)
@@ -207,11 +214,7 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
 
     commit_sha = payload["after"]
     commit_message = payload["head_commit"]["message"] if payload.get("head_commit") else ""
-    pushed_at = datetime.utcnow().isoformat()
-
-    if repo_row is None:
-        conn.close()
-        raise HTTPException(status_code=404, detail="Repository not connected")
+    pushed_at = datetime.now(timezone.utc).isoformat()
 
     cur.execute(
         """INSERT INTO pipeline_runs
@@ -295,3 +298,61 @@ async def connect_repository(github_url: str):
         "k8s_namespace": namespace,
         "webhook_secret": secret,
     }
+
+
+@app.post("/deployments/{deployment_id}/rollback")
+async def rollback_deployment_endpoint(
+    deployment_id: int,
+    request: Request,
+    target_env: str | None = None,
+    reason: str | None = None,
+):
+    """Roll back to an exact historical deployment ID.
+    Requires authentication via X-Webhook-Secret or X-Admin-Secret header."""
+    auth_header = (
+        request.headers.get("X-Webhook-Secret")
+        or request.headers.get("X-Admin-Secret")
+        or request.headers.get("Authorization", "").replace("Bearer ", "")
+        or request.query_params.get("secret", "")
+    )
+    admin_secret = os.getenv("ADMIN_SECRET", "admin-devops-secret")
+
+    conn = get_db()
+    cur = conn.cursor()
+    dep = cur.execute(
+        """SELECT d.id, r.webhook_secret
+           FROM deployments d
+           JOIN pipeline_runs pr ON d.pipeline_run_id = pr.id
+           JOIN repositories r ON pr.repository_id = r.id
+           WHERE d.id = ?""",
+        (deployment_id,),
+    ).fetchone()
+    conn.close()
+
+    if not dep:
+        raise HTTPException(status_code=404, detail=f"Deployment ID {deployment_id} not found")
+
+    is_authorized = (
+        (auth_header and hmac.compare_digest(auth_header, dep["webhook_secret"]))
+        or (auth_header and hmac.compare_digest(auth_header, admin_secret))
+    )
+    if not is_authorized:
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized: valid X-Webhook-Secret or X-Admin-Secret required",
+        )
+
+    try:
+        result = rollback_to_deployment(
+            deployment_id=deployment_id,
+            target_env=target_env,
+            triggered_by="manual_api",
+            reason=reason or f"Manual exact rollback via API to deployment {deployment_id}",
+            db_path=DB_PATH,
+        )
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
