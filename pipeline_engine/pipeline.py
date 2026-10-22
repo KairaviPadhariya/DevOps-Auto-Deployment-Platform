@@ -1,7 +1,8 @@
 """
 Pipeline Engine — Phase 1-2
 Clones the repo at the given commit, builds the Docker image, runs tests,
-asks the ML service for a risk score, then deploys (or blocks) accordingly.
+deploys after build and test checks. ML predictions are generated separately
+from pre-run workflow_run webhooks and never affect this pipeline.
 
 This is a starting skeleton — fill in real docker/kubectl calls once
 Minikube/k3s is set up locally.
@@ -13,18 +14,16 @@ import subprocess
 import time
 import traceback
 
-import requests
-
 from pipeline_engine import k8s_deploy
 
 DB_PATH = os.getenv("DB_PATH", "db/platform.db")
-ML_SERVICE_URL = os.getenv("ML_SERVICE_URL", "http://localhost:8002")
 WORKDIR = os.getenv("PIPELINE_WORKDIR", "/tmp/pipeline_runs")
 
 # DEMO_MODE=true skips real git clone / docker build / kubectl deploy and
 # simulates realistic numbers instead. Use this for the project review
 # before Minikube/Docker build integration (Phase 2) is finished — the
-# webhook receipt, DB writes, and ML risk call are all still 100% real.
+# webhook receipt and DB writes remain real; model predictions are recorded
+# independently from workflow_run webhooks in shadow mode.
 DEMO_MODE = os.getenv("DEMO_MODE", "true").lower() == "true"
 
 
@@ -105,35 +104,13 @@ def run_pipeline(run_id: int):
             conn.commit()
             return
 
-        # Re-read the row so we pick up lines_added/etc written just now
-        # (matters in DEMO_MODE, where those are set after `run` was loaded)
+        # Predictions are recorded from GitHub workflow_run events in shadow mode.
+        # The prediction service is not called here and cannot block deployment.
         run = _refetch_run(cur, run_id)
-
-        # 4. Ask the ML service for a risk score before deploying
-        print(f"[PIPELINE] Run {run_id}: requesting risk score from ML service")
-        risk = _get_risk_score(run, build_time)
-        cur.execute(
-            "UPDATE pipeline_runs SET risk_score = ?, risk_explanation = ? WHERE id = ?",
-            (risk["risk_score"], str(risk.get("explanation", {})), run_id),
-        )
+        _deploy(cur, conn, run_id, image_tag, run["repo_name"], run["k8s_namespace"])
+        _update_status(cur, run_id, "passed")
         conn.commit()
-        print(f"[PIPELINE] Run {run_id}: risk score = {risk['risk_score']}")
-
-        # 5. Deploy if risk is acceptable (threshold is a starting point —
-        # tune this once you have real data)
-        RISK_THRESHOLD = 0.7
-        raw_score = risk["risk_score"]
-        score = raw_score if isinstance(raw_score, (int, float)) else 0.5
-        if float(score) < RISK_THRESHOLD:
-            print(f"[PIPELINE] Run {run_id}: risk {score} < {RISK_THRESHOLD}, proceeding to deploy")
-            _deploy(cur, conn, run_id, image_tag, run["repo_name"], run["k8s_namespace"])
-            _update_status(cur, run_id, "passed")
-            conn.commit()
-            print(f"[PIPELINE] Run {run_id}: pipeline completed successfully")
-        else:
-            print(f"[PIPELINE] Run {run_id}: risk score {score} >= {RISK_THRESHOLD}, blocking deploy")
-            _update_status(cur, run_id, "passed")  # build passed, deploy blocked by policy
-            conn.commit()
+        print(f"[PIPELINE] Run {run_id}: pipeline completed successfully")
 
     except Exception as e:
         # Ensure the run is NEVER left stuck at 'running'
@@ -240,8 +217,7 @@ def _real_build_and_test(cur, conn, run, run_id, repo_dir):
         print(f"[PIPELINE] Run {run_id}: skipping tests (using pre-built image)")
 
     # ── 4. Record build metrics ──────────────────────────────────────
-    # For commits where we couldn't clone, we still need metrics for the
-    # ML risk model.  Use reasonable defaults.
+    # Preserve available platform build metrics independently of prediction.
     lines_added = 0
     lines_deleted = 0
     files_changed = 0
@@ -260,7 +236,7 @@ def _real_build_and_test(cur, conn, run, run_id, repo_dir):
             if len(nums) >= 3:
                 lines_deleted = int(nums[2])
         except Exception:
-            pass  # Non-critical; ML model can handle zeros
+            pass  # Non-critical platform metric extraction.
 
     cur.execute(
         """UPDATE pipeline_runs
@@ -278,8 +254,8 @@ def _real_build_and_test(cur, conn, run, run_id, repo_dir):
 
 def _simulate_build_and_test(cur, run, run_id):
     """DEMO_MODE stand-in for the real clone/build/test steps. Produces
-    realistic-looking numbers so the ML risk call and deploy step still
-    run for real. Swap DEMO_MODE off once Docker/K8s integration is done."""
+    realistic-looking numbers for the demo pipeline. Risk inference happens
+    separately from GitHub workflow_run events."""
     import random
 
     print(f"[PIPELINE] Run {run_id}: DEMO_MODE — simulating build and test")
@@ -287,9 +263,7 @@ def _simulate_build_and_test(cur, run, run_id):
     build_time = round(random.uniform(15, 90), 1)
     tests_passed = random.random() > 0.15  # ~85% pass rate, like real CI
 
-    # ~60% small/typical commits (should come out low-risk), ~40% large
-    # commits (should come out high-risk) — gives a demo with a mix of
-    # auto-deploys and risk-blocked deploys instead of all-one-outcome.
+    # Use a mix of small and larger demo changes for varied build metrics.
     if random.random() < 0.6:
         lines_added = random.randint(3, 40)
         lines_deleted = random.randint(0, 15)
@@ -322,26 +296,6 @@ def _refetch_run(cur, run_id):
            WHERE pr.id = ?""",
         (run_id,),
     ).fetchone()
-
-
-def _get_risk_score(run, build_time_sec) -> dict[str, float | dict]:
-    """Calls the ML service. Falls back to medium risk (0.5) if the
-    service is unreachable — required by SRS NFR: Reliability."""
-    features = {
-        "lines_added": run["lines_added"] or 0,
-        "lines_deleted": run["lines_deleted"] or 0,
-        "files_changed": run["files_changed"] or 0,
-        "build_time_sec": build_time_sec,
-        "test_pass_rate": run["test_pass_rate"] or 1.0,
-        "commit_message_length": len(run["commit_message"] or ""),
-    }
-    try:
-        resp = requests.post(f"{ML_SERVICE_URL}/predict-risk", json=features, timeout=5)
-        resp.raise_for_status()
-        return resp.json()
-    except requests.RequestException as e:
-        print(f"[PIPELINE] ML service unreachable ({e}), falling back to medium risk")
-        return {"risk_score": 0.5, "explanation": {"fallback": "ml_service_unreachable"}}
 
 
 def _deploy(cur, conn, run_id, image_tag, app_name, namespace):

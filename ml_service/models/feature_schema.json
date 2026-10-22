@@ -1,0 +1,222 @@
+{
+  "target": {
+    "name": "workflow_failed",
+    "positive_class": 1,
+    "positive_meaning": "workflow failure",
+    "negative_class": 0,
+    "negative_meaning": "workflow success"
+  },
+  "prediction_unit": "individual GitHub Actions workflow run",
+  "features": {
+    "numeric": [
+      {
+        "name": "files_changed",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "insertions",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "deletions",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "total_lines_changed",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "is_merge_commit",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "parent_count",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "dockerfile_changed",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "dependency_changed",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "source_changed",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "test_changed",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "config_changed",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "ci_cd_changed",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "documentation_changed",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "commit_message_length",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "commits_last_7_days",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "commits_last_30_days",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "previous_workflow_failure_count",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      },
+      {
+        "name": "previous_workflow_success_count",
+        "source": "git_history.csv or run-level history/commit message",
+        "timing": "verified available before run start"
+      }
+    ],
+    "categorical": [
+      {
+        "name": "event",
+        "source": "github_action_runs.csv",
+        "timing": "workflow trigger known before execution"
+      }
+    ]
+  },
+  "preprocessing": {
+    "numeric": "median imputation with missingness indicators; standard scaling for logistic regression",
+    "categorical": "most-frequent imputation and one-hot encoding; unseen values ignored"
+  },
+  "excluded_from_model": [
+    "author_name",
+    "branch",
+    "commit_hash",
+    "commit_message",
+    "committer_name",
+    "completed_at",
+    "conclusion",
+    "duration_seconds",
+    "git_features_matched",
+    "github_repo",
+    "owner",
+    "parent_hash",
+    "repository",
+    "run_attempt",
+    "run_id",
+    "started_at",
+    "status",
+    "updated_at",
+    "workflow_failed",
+    "workflow_id",
+    "workflow_name"
+  ],
+  "model_selection": {
+    "selected_model": "random_forest",
+    "criterion": "temporal validation average precision",
+    "threshold_reported": 0.5
+  },
+  "dataset": {
+    "path": "data\\processed\\labelled_workflow_runs.csv",
+    "rows": 10319,
+    "class_counts": {
+      "success_0": 9250,
+      "failure_1": 1069
+    },
+    "repositories": 12,
+    "repository_commit_groups": 1550,
+    "sha256": "acb63da5c61387fd450892528a220a8c84caa2e8d8ef5b8a997f7fa06ac54f87",
+    "class_counts_by_repository": {
+      "-nodejs-demo-app": {
+        "runs": 9,
+        "failures": 0,
+        "successes": 9
+      },
+      "ci-cd_eks-github_actions": {
+        "runs": 3,
+        "failures": 3,
+        "successes": 0
+      },
+      "cicd-workflows": {
+        "runs": 3076,
+        "failures": 38,
+        "successes": 3038
+      },
+      "dockerfile": {
+        "runs": 329,
+        "failures": 123,
+        "successes": 206
+      },
+      "ghaction-github-runtime": {
+        "runs": 3304,
+        "failures": 349,
+        "successes": 2955
+      },
+      "github-actions-templates": {
+        "runs": 378,
+        "failures": 29,
+        "successes": 349
+      },
+      "kubernoodles": {
+        "runs": 2619,
+        "failures": 473,
+        "successes": 2146
+      },
+      "request-marketplace-action": {
+        "runs": 269,
+        "failures": 35,
+        "successes": 234
+      },
+      "reusable-workflows": {
+        "runs": 63,
+        "failures": 0,
+        "successes": 63
+      },
+      "secure-ci-cd": {
+        "runs": 8,
+        "failures": 1,
+        "successes": 7
+      },
+      "sentilytics-devsecops": {
+        "runs": 62,
+        "failures": 11,
+        "successes": 51
+      },
+      "youtube-success-prediction-ml": {
+        "runs": 199,
+        "failures": 7,
+        "successes": 192
+      }
+    }
+  },
+  "software": {
+    "scikit_learn": "1.5.2",
+    "pandas": "2.3.3",
+    "numpy": "2.5.4",
+    "joblib": "1.6.0"
+  }
+}

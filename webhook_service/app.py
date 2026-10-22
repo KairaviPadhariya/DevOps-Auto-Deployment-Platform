@@ -16,11 +16,15 @@ import hmac
 import os
 import sqlite3
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 import sys
+import json
+import logging
+import requests
+import math
 
 from fastapi import BackgroundTasks, FastAPI, Request, HTTPException
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, HTMLResponse
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from pipeline_engine.pipeline import run_pipeline
@@ -65,6 +69,13 @@ except ValueError:
 
 # ── Application ───────────────────────────────────────────────────────
 app = FastAPI(title="Webhook Service")
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("webhook_service")
+
+
+def _log_event(level, event, **fields):
+    record = {"timestamp": datetime.now(timezone.utc).isoformat(), "service": "webhook_service", "event": event, **fields}
+    logger.log(level, json.dumps(record, sort_keys=True))
 
 DB_PATH = os.getenv("DB_PATH", "db/platform.db")
 
@@ -75,6 +86,8 @@ _ROUTE_TEMPLATES = {
     "/repositories/connect",
     "/metrics",
     "/health",
+    "/predictions",
+    "/predictions/dashboard",
     "/",
 }
 
@@ -147,7 +160,7 @@ async def root():
     return {
         "service": "predictive-auto-deploy",
         "status": "running",
-        "endpoints": ["/webhook/github", "/repositories/connect", "/metrics", "/health"],
+        "endpoints": ["/webhook/github", "/repositories/connect", "/predictions", "/predictions/dashboard", "/metrics", "/health"],
     }
 
 
@@ -167,10 +180,11 @@ async def metrics():
 async def github_webhook(request: Request, background_tasks: BackgroundTasks):
     body = await request.body()
     signature = request.headers.get("X-Hub-Signature-256", "")
-
-    payload = await request.json()
-
-    repo_url = payload["repository"]["clone_url"]
+    try:
+        payload = await request.json()
+        repo_url = payload["repository"]["clone_url"]
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(status_code=400, detail="Invalid webhook JSON or missing repository.clone_url")
 
     conn = get_db()
     cur = conn.cursor()
@@ -197,6 +211,104 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
         )
 
     event_type = request.headers.get("X-GitHub-Event")
+
+    if event_type == "workflow_run":
+        conn.execute("""CREATE TABLE IF NOT EXISTS workflow_predictions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, repository_id INTEGER NOT NULL REFERENCES repositories(id),
+          github_run_id TEXT NOT NULL, run_attempt INTEGER NOT NULL DEFAULT 1, commit_sha TEXT, workflow_name TEXT,
+          prediction_status TEXT NOT NULL CHECK(prediction_status IN ('predicted','unavailable','not_predicted')),
+          predicted_failure_probability REAL, predicted_failure INTEGER, risk_level TEXT,
+          classification_threshold REAL, model_version TEXT, prediction_timestamp TEXT, prediction_source TEXT,
+          prediction_error TEXT, actual_conclusion TEXT, actual_recorded_at TEXT,
+          UNIQUE(repository_id, github_run_id, run_attempt))""")
+        conn.commit()
+        action = payload.get("action")
+        workflow = payload.get("workflow_run") or {}
+        if action not in {"requested", "in_progress", "completed"}:
+            conn.close()
+            return {"status": "ignored", "reason": f"workflow_run action {action} not handled"}
+        github_run_id = str(workflow.get("id", ""))
+        if not github_run_id:
+            conn.close()
+            raise HTTPException(status_code=400, detail="workflow_run.id is required")
+        attempt = workflow.get("run_attempt", 1)
+        if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt < 1:
+            conn.close()
+            raise HTTPException(status_code=400, detail="workflow_run.run_attempt must be a positive integer")
+        now = datetime.now(timezone.utc).isoformat()
+        if action == "completed":
+            cur.execute("""INSERT INTO workflow_predictions
+                (repository_id, github_run_id, run_attempt, commit_sha, workflow_name, prediction_status,
+                 actual_conclusion, actual_recorded_at)
+                VALUES (?, ?, ?, ?, ?, 'not_predicted', ?, ?)
+                ON CONFLICT(repository_id, github_run_id, run_attempt) DO UPDATE SET
+                 actual_conclusion=excluded.actual_conclusion, actual_recorded_at=excluded.actual_recorded_at""",
+                (repo_row["id"], github_run_id, attempt, workflow.get("head_sha"), workflow.get("name"), workflow.get("conclusion"), now))
+            conn.commit()
+            conn.close()
+            _log_event(logging.INFO, "workflow_actual_recorded", run_id=github_run_id, attempt=attempt, conclusion=workflow.get("conclusion"))
+            return {"status": "actual_outcome_recorded"}
+
+        existing = cur.execute("SELECT prediction_status FROM workflow_predictions WHERE repository_id=? AND github_run_id=? AND run_attempt=?",
+                              (repo_row["id"], github_run_id, attempt)).fetchone()
+        if existing and existing["prediction_status"] == "predicted":
+            conn.close()
+            return {"status": "already_predicted"}
+        head_commit = workflow.get("head_commit") or {}
+        event_name = workflow.get("event")
+        if not isinstance(event_name, str) or not event_name.strip():
+            conn.close()
+            raise HTTPException(status_code=400, detail="workflow_run.event is required")
+        # Read the loaded model's exact input schema instead of maintaining a second feature list here.
+        # Unavailable Git diff/history values are null; no status, conclusion, duration, or build/test
+        # values are passed to the predictor.
+        message = head_commit.get("message")
+        prediction_time = datetime.now(timezone.utc).isoformat()
+        source = "requested" if action == "requested" else "in_progress_fallback"
+        result, prediction_status, error = None, "unavailable", None
+        try:
+            schema_response = requests.get(os.getenv("ML_SERVICE_URL", "http://localhost:8002") + "/schema", timeout=5)
+            schema_response.raise_for_status()
+            model_schema = schema_response.json()
+            features = {name: None for name in model_schema["numeric_features"]}
+            features.update({name: event_name for name in model_schema["categorical_features"] if name == "event"})
+            if "commit_message_length" in features:
+                features["commit_message_length"] = len(message) if isinstance(message, str) else None
+            response = requests.post(os.getenv("ML_SERVICE_URL", "http://localhost:8002") + "/predict-risk",
+                                    json={"features": features}, timeout=5)
+            response.raise_for_status()
+            result = response.json()
+            if not isinstance(result, dict):
+                raise ValueError("ML service response must be an object")
+            probability = float(result["predicted_failure_probability"])
+            if not math.isfinite(probability) or not 0 <= probability <= 1:
+                raise ValueError("ML service returned an invalid failure probability")
+            if not isinstance(result.get("predicted_failure"), bool):
+                raise ValueError("ML service response is missing a boolean predicted_failure")
+            prediction_status = "predicted"
+        except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as exc:
+            error = str(exc)[:1000]
+            _log_event(logging.ERROR, "shadow_prediction_unavailable", run_id=github_run_id, error=error)
+        cur.execute("""INSERT INTO workflow_predictions
+            (repository_id, github_run_id, run_attempt, commit_sha, workflow_name, prediction_status,
+             predicted_failure_probability, predicted_failure, risk_level, classification_threshold,
+             model_version, prediction_timestamp, prediction_source, prediction_error)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(repository_id, github_run_id, run_attempt) DO UPDATE SET
+             prediction_status=excluded.prediction_status, predicted_failure_probability=excluded.predicted_failure_probability,
+             predicted_failure=excluded.predicted_failure, risk_level=excluded.risk_level,
+             classification_threshold=excluded.classification_threshold, model_version=excluded.model_version,
+             prediction_timestamp=excluded.prediction_timestamp, prediction_source=excluded.prediction_source,
+             prediction_error=excluded.prediction_error""",
+            (repo_row["id"], github_run_id, attempt, workflow.get("head_sha"), workflow.get("name"), prediction_status,
+             result.get("predicted_failure_probability") if result else None, int(result["predicted_failure"]) if result else None,
+             result.get("risk_level") if result else None, result.get("classification_threshold") if result else None,
+             result.get("model_version") if result else None, result.get("prediction_timestamp", prediction_time) if result else prediction_time,
+             source, error))
+        conn.commit()
+        conn.close()
+        _log_event(logging.INFO, "shadow_prediction_recorded", run_id=github_run_id, attempt=attempt, status=prediction_status, source=source)
+        return {"status": prediction_status, "shadow_mode": True}
 
     if event_type != "push":
         conn.close()
@@ -251,6 +363,37 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
     background_tasks.add_task(_safe_run_pipeline, run_id)
 
     return {"status": "accepted", "pipeline_run_id": run_id}
+
+
+@app.get("/predictions")
+async def list_predictions(limit: int = 100):
+    if not 1 <= limit <= 500:
+        raise HTTPException(status_code=422, detail="limit must be between 1 and 500")
+    conn = get_db()
+    try:
+        rows = conn.execute("""SELECT wp.*, r.name AS repository_name FROM workflow_predictions wp
+             JOIN repositories r ON r.id=wp.repository_id ORDER BY COALESCE(wp.prediction_timestamp,wp.actual_recorded_at) DESC LIMIT ?""", (limit,)).fetchall()
+        return {"predictions": [dict(row) for row in rows]}
+    except sqlite3.OperationalError:
+        return {"predictions": []}
+    finally:
+        conn.close()
+
+
+@app.get("/predictions/dashboard", response_class=HTMLResponse)
+async def prediction_dashboard():
+    conn = get_db()
+    try:
+        rows = conn.execute("""SELECT wp.*, r.name AS repository_name FROM workflow_predictions wp
+             JOIN repositories r ON r.id=wp.repository_id ORDER BY COALESCE(wp.prediction_timestamp,wp.actual_recorded_at) DESC LIMIT 200""").fetchall()
+    except sqlite3.OperationalError:
+        rows = []
+    finally:
+        conn.close()
+    from html import escape
+    body = "".join("<tr>" + "".join(f"<td>{escape(str(row[key] if row[key] is not None else ''))}</td>" for key in
+        ("repository_name", "github_run_id", "run_attempt", "risk_level", "predicted_failure_probability", "prediction_timestamp", "model_version", "actual_conclusion", "actual_recorded_at")) + "</tr>" for row in rows)
+    return "<!doctype html><html><head><title>Workflow risk predictions</title></head><body><h1>Workflow risk predictions (shadow mode)</h1><table><thead><tr><th>Repository</th><th>Run</th><th>Attempt</th><th>Risk</th><th>Failure probability</th><th>Predicted at</th><th>Model</th><th>Actual conclusion</th><th>Actual recorded at</th></tr></thead><tbody>" + body + "</tbody></table></body></html>"
 
 
 @app.post("/repositories/connect")

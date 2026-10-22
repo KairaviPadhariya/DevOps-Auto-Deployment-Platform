@@ -1,0 +1,968 @@
+{
+  "target": {
+    "column": "workflow_failed",
+    "positive": 1,
+    "negative": 0
+  },
+  "dataset": {
+    "path": "data\\processed\\labelled_workflow_runs.csv",
+    "rows": 10319,
+    "class_counts": {
+      "success_0": 9250,
+      "failure_1": 1069
+    },
+    "repositories": 12,
+    "repository_commit_groups": 1550,
+    "sha256": "acb63da5c61387fd450892528a220a8c84caa2e8d8ef5b8a997f7fa06ac54f87",
+    "class_counts_by_repository": {
+      "-nodejs-demo-app": {
+        "runs": 9,
+        "failures": 0,
+        "successes": 9
+      },
+      "ci-cd_eks-github_actions": {
+        "runs": 3,
+        "failures": 3,
+        "successes": 0
+      },
+      "cicd-workflows": {
+        "runs": 3076,
+        "failures": 38,
+        "successes": 3038
+      },
+      "dockerfile": {
+        "runs": 329,
+        "failures": 123,
+        "successes": 206
+      },
+      "ghaction-github-runtime": {
+        "runs": 3304,
+        "failures": 349,
+        "successes": 2955
+      },
+      "github-actions-templates": {
+        "runs": 378,
+        "failures": 29,
+        "successes": 349
+      },
+      "kubernoodles": {
+        "runs": 2619,
+        "failures": 473,
+        "successes": 2146
+      },
+      "request-marketplace-action": {
+        "runs": 269,
+        "failures": 35,
+        "successes": 234
+      },
+      "reusable-workflows": {
+        "runs": 63,
+        "failures": 0,
+        "successes": 63
+      },
+      "secure-ci-cd": {
+        "runs": 8,
+        "failures": 1,
+        "successes": 7
+      },
+      "sentilytics-devsecops": {
+        "runs": 62,
+        "failures": 11,
+        "successes": 51
+      },
+      "youtube-success-prediction-ml": {
+        "runs": 199,
+        "failures": 7,
+        "successes": 192
+      }
+    }
+  },
+  "software": {
+    "scikit_learn": "1.5.2",
+    "pandas": "2.3.3",
+    "numpy": "2.5.4",
+    "joblib": "1.6.0"
+  },
+  "leakage_timing_check": {
+    "status": "passed",
+    "dataset_rows": 10319,
+    "repositories": 12,
+    "repository_commit_groups": 1550,
+    "git_matched_rows": 7908,
+    "git_unmatched_rows": 2411,
+    "author_date_after_start": 0,
+    "committer_date_after_start": 0,
+    "completion_proxy_max_abs_error_seconds": 0.0,
+    "target_and_post_run_columns_in_allowlist": [],
+    "historical_counts_recomputed_and_matched": true,
+    "recent_commit_counts_recomputed_and_matched": true,
+    "feature_allowlist": [
+      "files_changed",
+      "insertions",
+      "deletions",
+      "total_lines_changed",
+      "is_merge_commit",
+      "parent_count",
+      "dockerfile_changed",
+      "dependency_changed",
+      "source_changed",
+      "test_changed",
+      "config_changed",
+      "ci_cd_changed",
+      "documentation_changed",
+      "commit_message_length",
+      "commits_last_7_days",
+      "commits_last_30_days",
+      "previous_workflow_failure_count",
+      "previous_workflow_success_count",
+      "event"
+    ],
+    "excluded_columns": [
+      "author_name",
+      "branch",
+      "commit_hash",
+      "commit_message",
+      "committer_name",
+      "completed_at",
+      "conclusion",
+      "duration_seconds",
+      "git_features_matched",
+      "github_repo",
+      "owner",
+      "parent_hash",
+      "repository",
+      "run_attempt",
+      "run_id",
+      "started_at",
+      "status",
+      "updated_at",
+      "workflow_failed",
+      "workflow_id",
+      "workflow_name"
+    ]
+  },
+  "primary_temporal_split": {
+    "ordering": "started_at UTC; equal timestamps stay in one partition",
+    "train_end_exclusive": "2026-08-05 12:23:22+00:00",
+    "validation_end_exclusive": "2026-09-07 15:11:07+00:00",
+    "fractions_by_unique_timestamp": [
+      0.7,
+      0.15,
+      0.15
+    ],
+    "train": {
+      "runs": 7515,
+      "failures": 694,
+      "successes": 6821,
+      "repositories": 12,
+      "repository_commit_groups": 1236,
+      "start_min": "2025-08-22 08:05:22+00:00",
+      "start_max": "2026-08-05 12:04:23+00:00",
+      "class_counts_by_repository": {
+        "-nodejs-demo-app": {
+          "runs": 9,
+          "failures": 0,
+          "successes": 9
+        },
+        "ci-cd_eks-github_actions": {
+          "runs": 3,
+          "failures": 3,
+          "successes": 0
+        },
+        "cicd-workflows": {
+          "runs": 1202,
+          "failures": 19,
+          "successes": 1183
+        },
+        "dockerfile": {
+          "runs": 185,
+          "failures": 65,
+          "successes": 120
+        },
+        "ghaction-github-runtime": {
+          "runs": 2951,
+          "failures": 113,
+          "successes": 2838
+        },
+        "github-actions-templates": {
+          "runs": 378,
+          "failures": 29,
+          "successes": 349
+        },
+        "kubernoodles": {
+          "runs": 2289,
+          "failures": 429,
+          "successes": 1860
+        },
+        "request-marketplace-action": {
+          "runs": 184,
+          "failures": 17,
+          "successes": 167
+        },
+        "reusable-workflows": {
+          "runs": 50,
+          "failures": 0,
+          "successes": 50
+        },
+        "secure-ci-cd": {
+          "runs": 8,
+          "failures": 1,
+          "successes": 7
+        },
+        "sentilytics-devsecops": {
+          "runs": 62,
+          "failures": 11,
+          "successes": 51
+        },
+        "youtube-success-prediction-ml": {
+          "runs": 194,
+          "failures": 7,
+          "successes": 187
+        }
+      }
+    },
+    "validation": {
+      "runs": 1383,
+      "failures": 133,
+      "successes": 1250,
+      "repositories": 7,
+      "repository_commit_groups": 163,
+      "start_min": "2026-08-05 12:23:22+00:00",
+      "start_max": "2026-09-07 15:04:42+00:00",
+      "class_counts_by_repository": {
+        "cicd-workflows": {
+          "runs": 971,
+          "failures": 11,
+          "successes": 960
+        },
+        "dockerfile": {
+          "runs": 38,
+          "failures": 6,
+          "successes": 32
+        },
+        "ghaction-github-runtime": {
+          "runs": 215,
+          "failures": 102,
+          "successes": 113
+        },
+        "kubernoodles": {
+          "runs": 140,
+          "failures": 5,
+          "successes": 135
+        },
+        "request-marketplace-action": {
+          "runs": 12,
+          "failures": 9,
+          "successes": 3
+        },
+        "reusable-workflows": {
+          "runs": 4,
+          "failures": 0,
+          "successes": 4
+        },
+        "youtube-success-prediction-ml": {
+          "runs": 3,
+          "failures": 0,
+          "successes": 3
+        }
+      }
+    },
+    "test": {
+      "runs": 1421,
+      "failures": 242,
+      "successes": 1179,
+      "repositories": 7,
+      "repository_commit_groups": 162,
+      "start_min": "2026-09-07 15:11:07+00:00",
+      "start_max": "2026-10-09 17:04:12+00:00",
+      "class_counts_by_repository": {
+        "cicd-workflows": {
+          "runs": 903,
+          "failures": 8,
+          "successes": 895
+        },
+        "dockerfile": {
+          "runs": 106,
+          "failures": 52,
+          "successes": 54
+        },
+        "ghaction-github-runtime": {
+          "runs": 138,
+          "failures": 134,
+          "successes": 4
+        },
+        "kubernoodles": {
+          "runs": 190,
+          "failures": 39,
+          "successes": 151
+        },
+        "request-marketplace-action": {
+          "runs": 73,
+          "failures": 9,
+          "successes": 64
+        },
+        "reusable-workflows": {
+          "runs": 9,
+          "failures": 0,
+          "successes": 9
+        },
+        "youtube-success-prediction-ml": {
+          "runs": 2,
+          "failures": 0,
+          "successes": 2
+        }
+      }
+    },
+    "repository_commit_groups_spanning_temporal_partitions": {
+      "train_validation": 5,
+      "train_test": 4,
+      "validation_test": 5,
+      "groups_in_multiple_partitions": 8,
+      "runs_in_groups_spanning_partitions": 1109
+    }
+  },
+  "model_selection": "Highest temporal-validation average precision; ties broken by failure F1, then ROC-AUC.",
+  "threshold_for_reported_classification_metrics": 0.5,
+  "candidate_models": {
+    "dummy_prior": {
+      "temporal_validation": {
+        "n_runs": 1383,
+        "positive_failures": 133,
+        "negative_successes": 1250,
+        "precision_failure": 0.0,
+        "recall_failure": 0.0,
+        "f1_failure": 0.0,
+        "roc_auc": 0.5,
+        "average_precision": 0.09616775126536514,
+        "brier_score": 0.08693410052287058,
+        "accuracy": 0.9038322487346349,
+        "confusion_matrix_labels_0_1": [
+          [
+            1250,
+            0
+          ],
+          [
+            133,
+            0
+          ]
+        ]
+      },
+      "repository_commit_grouped": {
+        "n_runs": 3607,
+        "positive_failures": 418,
+        "negative_successes": 3189,
+        "precision_failure": 0.0,
+        "recall_failure": 0.0,
+        "f1_failure": 0.0,
+        "roc_auc": 0.5,
+        "average_precision": 0.11588577765456058,
+        "brier_score": 0.10281329703835265,
+        "accuracy": 0.8841142223454395,
+        "confusion_matrix_labels_0_1": [
+          [
+            3189,
+            0
+          ],
+          [
+            418,
+            0
+          ]
+        ]
+      }
+    },
+    "logistic_regression": {
+      "temporal_validation": {
+        "n_runs": 1383,
+        "positive_failures": 133,
+        "negative_successes": 1250,
+        "precision_failure": 0.031496062992125984,
+        "recall_failure": 0.03007518796992481,
+        "f1_failure": 0.03076923076923077,
+        "roc_auc": 0.8141082706766917,
+        "average_precision": 0.20646289476143237,
+        "brier_score": 0.11860441353522931,
+        "accuracy": 0.8177874186550976,
+        "confusion_matrix_labels_0_1": [
+          [
+            1127,
+            123
+          ],
+          [
+            129,
+            4
+          ]
+        ]
+      },
+      "repository_commit_grouped": {
+        "n_runs": 3607,
+        "positive_failures": 418,
+        "negative_successes": 3189,
+        "precision_failure": 0.2391304347826087,
+        "recall_failure": 0.2894736842105263,
+        "f1_failure": 0.2619047619047619,
+        "roc_auc": 0.7307457153102547,
+        "average_precision": 0.2433354873289783,
+        "brier_score": 0.16339417990420513,
+        "accuracy": 0.8109232048794012,
+        "confusion_matrix_labels_0_1": [
+          [
+            2804,
+            385
+          ],
+          [
+            297,
+            121
+          ]
+        ]
+      }
+    },
+    "random_forest": {
+      "temporal_validation": {
+        "n_runs": 1383,
+        "positive_failures": 133,
+        "negative_successes": 1250,
+        "precision_failure": 0.5,
+        "recall_failure": 0.07518796992481203,
+        "f1_failure": 0.13071895424836602,
+        "roc_auc": 0.7480751879699248,
+        "average_precision": 0.2231610198692346,
+        "brier_score": 0.08819995159899818,
+        "accuracy": 0.9038322487346349,
+        "confusion_matrix_labels_0_1": [
+          [
+            1240,
+            10
+          ],
+          [
+            123,
+            10
+          ]
+        ]
+      },
+      "repository_commit_grouped": {
+        "n_runs": 3607,
+        "positive_failures": 418,
+        "negative_successes": 3189,
+        "precision_failure": 0.3577981651376147,
+        "recall_failure": 0.2799043062200957,
+        "f1_failure": 0.31409395973154364,
+        "roc_auc": 0.8432309178830939,
+        "average_precision": 0.3646105246538536,
+        "brier_score": 0.10907177830231976,
+        "accuracy": 0.8583310230108123,
+        "confusion_matrix_labels_0_1": [
+          [
+            2979,
+            210
+          ],
+          [
+            301,
+            117
+          ]
+        ]
+      }
+    },
+    "gradient_boosting": {
+      "temporal_validation": {
+        "n_runs": 1383,
+        "positive_failures": 133,
+        "negative_successes": 1250,
+        "precision_failure": 0.0,
+        "recall_failure": 0.0,
+        "f1_failure": 0.0,
+        "roc_auc": 0.3046375939849624,
+        "average_precision": 0.1088264870672874,
+        "brier_score": 0.09376400232374536,
+        "accuracy": 0.900939985538684,
+        "confusion_matrix_labels_0_1": [
+          [
+            1246,
+            4
+          ],
+          [
+            133,
+            0
+          ]
+        ]
+      },
+      "repository_commit_grouped": {
+        "n_runs": 3607,
+        "positive_failures": 418,
+        "negative_successes": 3189,
+        "precision_failure": 0.6571428571428571,
+        "recall_failure": 0.05502392344497608,
+        "f1_failure": 0.10154525386313466,
+        "roc_auc": 0.8691281033336784,
+        "average_precision": 0.4332505250606455,
+        "brier_score": 0.08519241068041933,
+        "accuracy": 0.887163848073191,
+        "confusion_matrix_labels_0_1": [
+          [
+            3177,
+            12
+          ],
+          [
+            395,
+            23
+          ]
+        ]
+      }
+    }
+  },
+  "model_configurations": {
+    "dummy_prior": {
+      "strategy": "prior"
+    },
+    "logistic_regression": {
+      "max_iter": 2000,
+      "class_weight": "balanced",
+      "solver": "liblinear",
+      "random_state": 42
+    },
+    "random_forest": {
+      "n_estimators": 300,
+      "max_depth": 12,
+      "min_samples_leaf": 3,
+      "class_weight": "balanced",
+      "random_state": 42,
+      "n_jobs": -1
+    },
+    "gradient_boosting": {
+      "n_estimators": 150,
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "random_state": 42
+    }
+  },
+  "selected_model": "random_forest",
+  "repository_commit_grouped_split": {
+    "method": "deterministic SHA-256 ordering of repository::commit; final 20% of groups held out",
+    "seed": null,
+    "train_runs": 6712,
+    "test_runs": 3607,
+    "train_groups": 1240,
+    "test_groups": 310,
+    "train_repositories": 12,
+    "test_repositories": 10,
+    "train_failures": 651,
+    "test_failures": 418,
+    "train_successes": 6061,
+    "test_successes": 3189,
+    "train_class_counts_by_repository": {
+      "-nodejs-demo-app": {
+        "runs": 7,
+        "failures": 0,
+        "successes": 7
+      },
+      "ci-cd_eks-github_actions": {
+        "runs": 3,
+        "failures": 3,
+        "successes": 0
+      },
+      "cicd-workflows": {
+        "runs": 2167,
+        "failures": 33,
+        "successes": 2134
+      },
+      "dockerfile": {
+        "runs": 291,
+        "failures": 98,
+        "successes": 193
+      },
+      "ghaction-github-runtime": {
+        "runs": 1358,
+        "failures": 89,
+        "successes": 1269
+      },
+      "github-actions-templates": {
+        "runs": 342,
+        "failures": 25,
+        "successes": 317
+      },
+      "kubernoodles": {
+        "runs": 2076,
+        "failures": 387,
+        "successes": 1689
+      },
+      "request-marketplace-action": {
+        "runs": 194,
+        "failures": 1,
+        "successes": 193
+      },
+      "reusable-workflows": {
+        "runs": 63,
+        "failures": 0,
+        "successes": 63
+      },
+      "secure-ci-cd": {
+        "runs": 6,
+        "failures": 1,
+        "successes": 5
+      },
+      "sentilytics-devsecops": {
+        "runs": 40,
+        "failures": 10,
+        "successes": 30
+      },
+      "youtube-success-prediction-ml": {
+        "runs": 165,
+        "failures": 4,
+        "successes": 161
+      }
+    },
+    "test_class_counts_by_repository": {
+      "-nodejs-demo-app": {
+        "runs": 2,
+        "failures": 0,
+        "successes": 2
+      },
+      "cicd-workflows": {
+        "runs": 909,
+        "failures": 5,
+        "successes": 904
+      },
+      "dockerfile": {
+        "runs": 38,
+        "failures": 25,
+        "successes": 13
+      },
+      "ghaction-github-runtime": {
+        "runs": 1946,
+        "failures": 260,
+        "successes": 1686
+      },
+      "github-actions-templates": {
+        "runs": 36,
+        "failures": 4,
+        "successes": 32
+      },
+      "kubernoodles": {
+        "runs": 543,
+        "failures": 86,
+        "successes": 457
+      },
+      "request-marketplace-action": {
+        "runs": 75,
+        "failures": 34,
+        "successes": 41
+      },
+      "secure-ci-cd": {
+        "runs": 2,
+        "failures": 0,
+        "successes": 2
+      },
+      "sentilytics-devsecops": {
+        "runs": 22,
+        "failures": 1,
+        "successes": 21
+      },
+      "youtube-success-prediction-ml": {
+        "runs": 34,
+        "failures": 3,
+        "successes": 31
+      }
+    },
+    "group_overlap": 0
+  },
+  "temporal_test_selected_model": {
+    "n_runs": 1421,
+    "positive_failures": 242,
+    "negative_successes": 1179,
+    "precision_failure": 0.9517241379310345,
+    "recall_failure": 0.5702479338842975,
+    "f1_failure": 0.7131782945736435,
+    "roc_auc": 0.8713891167048695,
+    "average_precision": 0.7305597449884134,
+    "brier_score": 0.07995237081520516,
+    "accuracy": 0.9218859957776214,
+    "confusion_matrix_labels_0_1": [
+      [
+        1172,
+        7
+      ],
+      [
+        104,
+        138
+      ]
+    ],
+    "fit_runs": 8898
+  },
+  "held_out_repository_selected_model": {
+    "method": "leave-one-repository-out; selected model; one-class folds retain accuracy/confusion and omit ROC-AUC",
+    "repositories": {
+      "-nodejs-demo-app": {
+        "n_runs": 9,
+        "positive_failures": 0,
+        "negative_successes": 9,
+        "precision_failure": 0.0,
+        "recall_failure": 0.0,
+        "f1_failure": 0.0,
+        "roc_auc": null,
+        "average_precision": null,
+        "brier_score": 0.0694026856999726,
+        "accuracy": 1.0,
+        "confusion_matrix_labels_0_1": [
+          [
+            9,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "ci-cd_eks-github_actions": {
+        "n_runs": 3,
+        "positive_failures": 3,
+        "negative_successes": 0,
+        "precision_failure": 0.0,
+        "recall_failure": 0.0,
+        "f1_failure": 0.0,
+        "roc_auc": null,
+        "average_precision": 1.0,
+        "brier_score": 0.4258939867022096,
+        "accuracy": 0.0,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      "cicd-workflows": {
+        "n_runs": 3076,
+        "positive_failures": 38,
+        "negative_successes": 3038,
+        "precision_failure": 0.028901734104046242,
+        "recall_failure": 0.13157894736842105,
+        "f1_failure": 0.04739336492890995,
+        "roc_auc": 0.7481332940646547,
+        "average_precision": 0.03170301524746971,
+        "brier_score": 0.06972733984220382,
+        "accuracy": 0.9346553966189857,
+        "confusion_matrix_labels_0_1": [
+          [
+            2870,
+            168
+          ],
+          [
+            33,
+            5
+          ]
+        ]
+      },
+      "dockerfile": {
+        "n_runs": 329,
+        "positive_failures": 123,
+        "negative_successes": 206,
+        "precision_failure": 0.6666666666666666,
+        "recall_failure": 0.04878048780487805,
+        "f1_failure": 0.09090909090909091,
+        "roc_auc": 0.5108335306654037,
+        "average_precision": 0.4309200261154029,
+        "brier_score": 0.25932836760371863,
+        "accuracy": 0.6352583586626139,
+        "confusion_matrix_labels_0_1": [
+          [
+            203,
+            3
+          ],
+          [
+            117,
+            6
+          ]
+        ]
+      },
+      "ghaction-github-runtime": {
+        "n_runs": 3304,
+        "positive_failures": 349,
+        "negative_successes": 2955,
+        "precision_failure": 0.13157894736842105,
+        "recall_failure": 0.014326647564469915,
+        "f1_failure": 0.025839793281653745,
+        "roc_auc": 0.32240387086139266,
+        "average_precision": 0.08448588957360784,
+        "brier_score": 0.12412215067369944,
+        "accuracy": 0.8858958837772397,
+        "confusion_matrix_labels_0_1": [
+          [
+            2922,
+            33
+          ],
+          [
+            344,
+            5
+          ]
+        ]
+      },
+      "github-actions-templates": {
+        "n_runs": 378,
+        "positive_failures": 29,
+        "negative_successes": 349,
+        "precision_failure": 0.2,
+        "recall_failure": 0.10344827586206896,
+        "f1_failure": 0.13636363636363635,
+        "roc_auc": 0.39783618219543526,
+        "average_precision": 0.07801348891749481,
+        "brier_score": 0.10076261412731774,
+        "accuracy": 0.8994708994708994,
+        "confusion_matrix_labels_0_1": [
+          [
+            337,
+            12
+          ],
+          [
+            26,
+            3
+          ]
+        ]
+      },
+      "kubernoodles": {
+        "n_runs": 2619,
+        "positive_failures": 473,
+        "negative_successes": 2146,
+        "precision_failure": 0.3625,
+        "recall_failure": 0.3678646934460888,
+        "f1_failure": 0.3651626442812172,
+        "roc_auc": 0.737635681901921,
+        "average_precision": 0.3260510628836812,
+        "brier_score": 0.19148315487785778,
+        "accuracy": 0.768995799923635,
+        "confusion_matrix_labels_0_1": [
+          [
+            1840,
+            306
+          ],
+          [
+            299,
+            174
+          ]
+        ]
+      },
+      "request-marketplace-action": {
+        "n_runs": 269,
+        "positive_failures": 35,
+        "negative_successes": 234,
+        "precision_failure": 0.0,
+        "recall_failure": 0.0,
+        "f1_failure": 0.0,
+        "roc_auc": 0.6518315018315017,
+        "average_precision": 0.17129871931801005,
+        "brier_score": 0.12534483266710383,
+        "accuracy": 0.8513011152416357,
+        "confusion_matrix_labels_0_1": [
+          [
+            229,
+            5
+          ],
+          [
+            35,
+            0
+          ]
+        ]
+      },
+      "reusable-workflows": {
+        "n_runs": 63,
+        "positive_failures": 0,
+        "negative_successes": 63,
+        "precision_failure": 0.0,
+        "recall_failure": 0.0,
+        "f1_failure": 0.0,
+        "roc_auc": null,
+        "average_precision": null,
+        "brier_score": 0.039931969916971295,
+        "accuracy": 1.0,
+        "confusion_matrix_labels_0_1": [
+          [
+            63,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "secure-ci-cd": {
+        "n_runs": 8,
+        "positive_failures": 1,
+        "negative_successes": 7,
+        "precision_failure": 1.0,
+        "recall_failure": 1.0,
+        "f1_failure": 1.0,
+        "roc_auc": 1.0,
+        "average_precision": 1.0,
+        "brier_score": 0.07382436362122968,
+        "accuracy": 1.0,
+        "confusion_matrix_labels_0_1": [
+          [
+            7,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "sentilytics-devsecops": {
+        "n_runs": 62,
+        "positive_failures": 11,
+        "negative_successes": 51,
+        "precision_failure": 1.0,
+        "recall_failure": 0.2727272727272727,
+        "f1_failure": 0.42857142857142855,
+        "roc_auc": 0.8226381461675579,
+        "average_precision": 0.6625629670609872,
+        "brier_score": 0.11478359878524858,
+        "accuracy": 0.8709677419354839,
+        "confusion_matrix_labels_0_1": [
+          [
+            51,
+            0
+          ],
+          [
+            8,
+            3
+          ]
+        ]
+      },
+      "youtube-success-prediction-ml": {
+        "n_runs": 199,
+        "positive_failures": 7,
+        "negative_successes": 192,
+        "precision_failure": 0.25,
+        "recall_failure": 0.14285714285714285,
+        "f1_failure": 0.18181818181818182,
+        "roc_auc": 0.6945684523809523,
+        "average_precision": 0.20860412940293072,
+        "brier_score": 0.09271965164345472,
+        "accuracy": 0.9547738693467337,
+        "confusion_matrix_labels_0_1": [
+          [
+            189,
+            3
+          ],
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "pooled_out_of_fold_runs": 10319,
+    "pooled_failure_count": 1069,
+    "pooled_roc_auc": 0.6209248855965414,
+    "pooled_average_precision": 0.18355913089501208,
+    "repositories_with_both_classes": 9,
+    "interpretation_limit": "Only 12 repositories; cross-repository estimates are noisy and are reported per repository."
+  },
+  "artifact": "models\\workflow_failure_model.joblib",
+  "saved_at_utc": "2026-10-22T12:11:52.375353+00:00",
+  "selection_note": "The saved pipeline is selected by temporal validation AP and fitted on temporal train+validation; its reported final temporal test was not used for selection. Grouped and held-out-repository results are separate generalization diagnostics."
+}

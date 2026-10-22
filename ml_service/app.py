@@ -1,57 +1,54 @@
-"""
-ML Risk Prediction Service — Phase 3
-Serves the trained risk model behind a small REST API.
+"""API for pre-run workflow failure risk predictions."""
+import logging
+import json
+from datetime import datetime, timezone
 
-Run: uvicorn app:app --reload --port 8002
-"""
-import os
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
-import joblib
-import numpy as np
-from fastapi import FastAPI
-from pydantic import BaseModel
+from risk_model import RiskModel
 
-app = FastAPI(title="ML Risk Service")
-
-MODEL_PATH = os.getenv("MODEL_PATH", "model.joblib")
-FEATURE_ORDER = [
-    "lines_added", "lines_deleted", "files_changed",
-    "build_time_sec", "test_pass_rate", "commit_message_length",
-]
-
-_model = None
-if os.path.exists(MODEL_PATH):
-    _model = joblib.load(MODEL_PATH)
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("ml_service")
+app = FastAPI(title="Workflow Failure Risk Service", version="1.0.0")
+try:
+    predictor = RiskModel()
+    model_error = None
+except Exception as exc:  # readiness reports unavailable; never fabricate a fallback score
+    predictor = None
+    model_error = str(exc)
+    logger.error(json.dumps({"service": "ml_service", "event": "model_load_failed", "error": str(exc)}))
 
 
-class RiskFeatures(BaseModel):
-    lines_added: float
-    lines_deleted: float
-    files_changed: float
-    build_time_sec: float
-    test_pass_rate: float
-    commit_message_length: float
-
-
-@app.post("/predict-risk")
-def predict_risk(features: RiskFeatures):
-    if _model is None:
-        # No trained model yet — return a safe default so the pipeline
-        # still functions during early development.
-        return {"risk_score": 0.5, "explanation": {"note": "model not trained yet"}}
-
-    x = np.array([[getattr(features, f) for f in FEATURE_ORDER]])
-    risk_score = float(_model.predict_proba(x)[0][1])  # probability of "fail" class
-
-    explanation = {}
-    if hasattr(_model, "feature_importances_"):
-        explanation = dict(zip(FEATURE_ORDER, _model.feature_importances_.tolist()))
-    elif hasattr(_model, "coef_"):
-        explanation = dict(zip(FEATURE_ORDER, _model.coef_[0].tolist()))
-
-    return {"risk_score": round(risk_score, 4), "explanation": explanation}
+class PredictionRequest(BaseModel):
+    features: dict = Field(..., description="Only the verified pre-run schema features")
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": _model is not None}
+    return {"status": "healthy" if predictor else "degraded", "model_loaded": predictor is not None,
+            "model_version": predictor.model_version if predictor else None,
+            "error": model_error if predictor is None else None}
+
+
+@app.get("/schema")
+def feature_schema():
+    if predictor is None:
+        raise HTTPException(status_code=503, detail="model unavailable")
+    return {"features": predictor.feature_names, "numeric_features": predictor.numeric,
+            "categorical_features": predictor.categorical, "model_version": predictor.model_version}
+
+
+@app.post("/predict-risk")
+def predict_risk(request: PredictionRequest):
+    if predictor is None:
+        raise HTTPException(status_code=503, detail="model unavailable")
+    try:
+        result = predictor.predict(request.features)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    result["prediction_timestamp"] = datetime.now(timezone.utc).isoformat()
+    logger.info(json.dumps({"service": "ml_service", "event": "prediction_generated",
+                            "model_version": predictor.model_version, "risk_level": result["risk_level"],
+                            "prediction_timestamp": result["prediction_timestamp"]}, sort_keys=True))
+    return result
