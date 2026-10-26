@@ -1,8 +1,5 @@
 """
-Pipeline Engine — Phase 1-2
-Clones the repo at the given commit, builds the Docker image, runs tests,
-deploys after build and test checks. ML predictions are generated separately
-from pre-run workflow_run webhooks and never affect this pipeline.
+Pipeline Engine — builds and tests, then applies the ML risk gate before deploy.
 
 This is a starting skeleton — fill in real docker/kubectl calls once
 Minikube/k3s is set up locally.
@@ -13,6 +10,9 @@ import sqlite3
 import subprocess
 import time
 import traceback
+import json
+import math
+import requests
 
 from pipeline_engine import k8s_deploy
 
@@ -22,8 +22,7 @@ WORKDIR = os.getenv("PIPELINE_WORKDIR", "/tmp/pipeline_runs")
 # DEMO_MODE=true skips real git clone / docker build / kubectl deploy and
 # simulates realistic numbers instead. Use this for the project review
 # before Minikube/Docker build integration (Phase 2) is finished — the
-# webhook receipt and DB writes remain real; model predictions are recorded
-# independently from workflow_run webhooks in shadow mode.
+# webhook receipt and DB writes remain real.
 DEMO_MODE = os.getenv("DEMO_MODE", "true").lower() == "true"
 
 
@@ -104,9 +103,24 @@ def run_pipeline(run_id: int):
             conn.commit()
             return
 
-        # Predictions are recorded from GitHub workflow_run events in shadow mode.
-        # The prediction service is not called here and cannot block deployment.
+        # Apply the model decision to this actual push pipeline before deployment.
         run = _refetch_run(cur, run_id)
+        risk = _predict_deployment_risk(run)
+        cur.execute(
+            "UPDATE pipeline_runs SET risk_score = ?, risk_explanation = ? WHERE id = ?",
+            (risk["probability"], json.dumps(risk), run_id),
+        )
+        conn.commit()
+        if risk["predicted_failure"]:
+            reason = (f"Deployment blocked by ML risk gate: predicted failure probability "
+                      f"{risk['probability']:.1%} meets/exceeds threshold "
+                      f"{risk['threshold']:.1%}.")
+            print(f"[PIPELINE] Run {run_id}: {reason}")
+            _update_status(cur, run_id, "failed")
+            cur.execute("UPDATE pipeline_runs SET risk_explanation = ? WHERE id = ?",
+                        (json.dumps({**risk, "decision": "blocked", "reason": reason}), run_id))
+            conn.commit()
+            return
         _deploy(cur, conn, run_id, image_tag, run["repo_name"], run["k8s_namespace"])
         _update_status(cur, run_id, "passed")
         conn.commit()
@@ -118,10 +132,9 @@ def run_pipeline(run_id: int):
         traceback.print_exc()
         try:
             _update_status(cur, run_id, "failed")
-            # Store the error message in risk_explanation so it's visible in the DB
             cur.execute(
                 "UPDATE pipeline_runs SET risk_explanation = ? WHERE id = ?",
-                (f"Pipeline error: {e}", run_id),
+                (json.dumps({"decision": "failed", "reason": f"Pipeline error: {e}"}), run_id),
             )
             conn.commit()
         except Exception:
@@ -134,6 +147,32 @@ def run_pipeline(run_id: int):
         if not DEMO_MODE:
             shutil.rmtree(repo_dir, ignore_errors=True)
         conn.close()
+
+
+def _predict_deployment_risk(run):
+    """Request an ML score for the push and fail closed if the gate can't score it."""
+    base_url = os.getenv("ML_SERVICE_URL", "http://localhost:8002").rstrip("/")
+    schema_response = requests.get(f"{base_url}/schema", timeout=5)
+    schema_response.raise_for_status()
+    schema = schema_response.json()
+    features = {name: None for name in schema["numeric_features"]}
+    features.update({name: "push" for name in schema["categorical_features"] if name == "event"})
+    message = run["commit_message"] or ""
+    if "commit_message_length" in features:
+        features["commit_message_length"] = len(message)
+    response = requests.post(f"{base_url}/predict-risk", json={"features": features}, timeout=10)
+    response.raise_for_status()
+    result = response.json()
+    probability = float(result["predicted_failure_probability"])
+    if not math.isfinite(probability) or not 0 <= probability <= 1:
+        raise ValueError("ML service returned an invalid failure probability")
+    threshold = float(result["classification_threshold"])
+    if not math.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError("ML service returned an invalid classification threshold")
+    return {"probability": probability, "threshold": threshold,
+            "predicted_failure": probability >= threshold,
+            "risk_level": result.get("risk_level"), "model_version": result.get("model_version"),
+            "features": features, "decision": "allow" if probability < threshold else "blocked"}
 
 
 def _real_build_and_test(cur, conn, run, run_id, repo_dir):

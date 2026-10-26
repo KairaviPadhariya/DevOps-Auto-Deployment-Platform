@@ -1,8 +1,9 @@
 # Predictive Auto Deployment Platform
 
-This project receives repository push webhooks, runs its existing build/test/deploy
-pipeline, and records pre-run GitHub Actions failure-risk predictions in shadow mode.
-Predictions are stored separately from the platform's build and deployment outcomes.
+This project receives repository push webhooks and runs a build/test/deploy pipeline
+with an ML risk gate before deployment. Push-triggered failure-risk predictions are
+stored on the pipeline run and high-risk predictions block deployment. GitHub
+`workflow_run` predictions remain available separately for outcome tracking.
 
 ## Prerequisites
 - Python 3.11+
@@ -58,9 +59,13 @@ is used as a pre-completion fallback and recorded as such.
 the model's verified pre-run feature schema. Missing numeric Git features may be
 `null` and flow through the saved pipeline's median imputer; `event` is required.
 The threshold is `FAILURE_CLASSIFICATION_THRESHOLD` (default `0.5`, the existing
-validation-reported threshold). Risk bands default to low below `0.30`, medium
-from `0.30` to below `0.60`, and high from `0.60`; configure with `LOW_RISK_MAX`
-and `MEDIUM_RISK_MAX`. Predictions never gate deployments.
+validation-reported threshold). The push pipeline uses that model threshold as a
+deployment gate after build and tests pass: predictions at or above it block the
+deployment, and scores are written to `pipeline_runs.risk_score` and
+`pipeline_runs.risk_explanation`. If the ML service is unavailable or returns an
+invalid response, the gate fails closed and the pipeline is marked failed. Risk
+bands default to low below `0.30`, medium from `0.30` to below `0.60`, and high
+from `0.60`; configure with `LOW_RISK_MAX` and `MEDIUM_RISK_MAX`.
 
 The webhook service exposes `GET /predictions` (JSON) and
 `GET /predictions/dashboard` (HTML). The table shows probability, risk, timestamp,
@@ -76,11 +81,9 @@ py -m pytest tests -v
 ```
 
 ## What's next (in build order)
-1. Review shadow predictions against completed outcomes before considering
-   any operational use. Do not infer cross-repository reliability from current
+1. Review gated pipeline decisions against completed outcomes before changing
+   the threshold. Do not infer cross-repository reliability from current
    leave-one-repository-out results.
-2. Implement any future deployment policy or rollback behavior only as a
-   separately specified and explicitly approved feature.
 
 ## Project structure
 ```
