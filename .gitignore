@@ -39,3 +39,4 @@ ml_service/data/
 Thumbs.db
 .vscode/
 .idea/
+*.week7.bak
