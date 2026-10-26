@@ -247,7 +247,12 @@ def _predict_deployment_risk(run):
     message = run["commit_message"] or ""
     if "commit_message_length" in features:
         features["commit_message_length"] = len(message)
-    response = requests.post(f"{base_url}/predict-risk", json={"features": features}, timeout=10)
+    response = requests.post(
+        f"{base_url}/predict-risk",
+        data=json.dumps({"features": features}),
+        headers={"Content-Type": "application/json"},
+        timeout=10,
+    )
     response.raise_for_status()
     result = response.json()
     probability = float(result["predicted_failure_probability"])
