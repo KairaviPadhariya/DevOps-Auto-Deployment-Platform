@@ -1,18 +1,23 @@
 """
 Pipeline Engine — builds and tests, then applies the ML risk gate before deploy.
 
-This is a starting skeleton — fill in real docker/kubectl calls once
-Minikube/k3s is set up locally.
+DEMO_MODE=true  -> simulated clone/build/test/deploy (webhook, DB and ML call
+                   are still real).
+DEMO_MODE=false -> real git / docker / kubectl.
 """
+
+import json
 import os
+import random
+import re
+import math
 import shutil
 import sqlite3
 import subprocess
 import time
 import traceback
-import json
-import math
 import requests
+from functools import lru_cache
 
 from pipeline_engine import k8s_deploy
 
@@ -24,62 +29,144 @@ WORKDIR = os.getenv("PIPELINE_WORKDIR", "/tmp/pipeline_runs")
 # before Minikube/Docker build integration (Phase 2) is finished — the
 # webhook receipt and DB writes remain real.
 DEMO_MODE = os.getenv("DEMO_MODE", "true").lower() == "true"
+DEFAULT_ENVIRONMENT = os.getenv("DEPLOYMENT_ENVIRONMENT", "development")
+
+CLONE_TIMEOUT_SEC = int(os.getenv("CLONE_TIMEOUT_SEC", "300"))
+BUILD_TIMEOUT_SEC = int(os.getenv("BUILD_TIMEOUT_SEC", "900"))
+TEST_TIMEOUT_SEC = int(os.getenv("TEST_TIMEOUT_SEC", "180"))
+
+# Same 8-char short SHA that images already built in Minikube use
+# (e.g. fastapi-example:b9b7282c).
+IMAGE_SHA_LEN = 8
+
+_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
+_ALLOWED_TRIGGER_TYPES = {
+    "high_risk_score", "anomaly_detected", "manual", "manual_api", "manual_cli",
+}
 
 
-def _get_docker_env():
-    """Returns an env dict with Minikube's Docker daemon coordinates so that
-    all docker CLI calls from the pipeline talk to the Minikube Docker.
-    Falls back to the current process env (i.e. inherits whatever the
-    parent shell already has, which works if the user ran
-    `eval $(minikube docker-env)` before starting the webhook service)."""
-    env = os.environ.copy()
-    # If DOCKER_HOST is already pointing at Minikube, nothing to do
-    if env.get("MINIKUBE_ACTIVE_DOCKERD"):
-        return env
+# ── Small helpers ────────────────────────────────────────────────────────
+
+def _k8s_name(name: str) -> str:
+    """Lowercase RFC-1123 label, usable as a Kubernetes resource name."""
+    return re.sub(r"[^a-z0-9-]", "-", (name or "").lower()).strip("-")[:63]
+
+
+def _docker_repo_name(name: str) -> str:
+    """Docker repository names: lowercase letters, digits, '.', '_', '-'."""
+    return re.sub(r"[^a-z0-9._-]", "-", (name or "").lower()).strip("-._") or "app"
+
+
+def _validate_clone_url(url: str) -> str:
+    """Reject anything that is not a plain https/ssh git URL so a crafted
+    value can never be interpreted by git as an option or local path."""
+    if not url or url.startswith("-") or not re.match(
+        r"^(https://|git@)[A-Za-z0-9._~:/@+-]+$", url
+    ):
+        raise ValueError(f"Refusing to clone unsafe repository URL: {url!r}")
+    return url
+
+
+def _validate_sha(sha: str) -> str:
+    if not sha or not _SHA_RE.match(sha):
+        raise ValueError(f"Invalid commit SHA: {sha!r}")
+    return sha
+
+
+def _run(args, cwd=None, env=None, timeout=None):
+    """Run a command (argv list, never a shell). Raises RuntimeError with the
+    tail of stderr on failure or timeout. Returns stdout."""
+    try:
+        result = subprocess.run(
+            args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout
+        )
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Command timed out after {timeout}s: {' '.join(args)}")
+    except FileNotFoundError:
+        raise RuntimeError(f"Command not found: {args[0]} (is it installed and on PATH?)")
+    if result.returncode != 0:
+        tail = (result.stderr or result.stdout or "").strip()[-1500:]
+        raise RuntimeError(f"Command failed ({result.returncode}): {' '.join(args)}\n{tail}")
+    return result.stdout
+
+
+@lru_cache(maxsize=1)
+def _minikube_docker_env() -> tuple:
+    """Minikube docker-env as a tuple of (key, value) pairs; cached because
+    shelling out to minikube on every call is slow."""
+    pairs = []
     try:
         result = subprocess.run(
             ["minikube", "docker-env", "--shell", "none"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=20,
         )
         if result.returncode == 0:
             for line in result.stdout.splitlines():
                 line = line.strip()
-                if line.startswith("#") or not line:
+                if not line or line.startswith("#") or "=" not in line:
                     continue
-                # Format: KEY=VALUE  (no 'export')
-                if "=" in line:
-                    key, _, val = line.partition("=")
-                    env[key] = val.strip('"')
+                key, _, val = line.partition("=")
+                pairs.append((key, val.strip('"')))
             print("[PIPELINE] Loaded Minikube Docker environment")
+        else:
+            print(f"[PIPELINE] minikube docker-env failed: {result.stderr.strip()[:200]}")
     except Exception as e:
         print(f"[PIPELINE] Could not load Minikube docker-env ({e}), using host Docker")
+    return tuple(pairs)
+
+
+def _get_docker_env():
+    """Env dict whose docker CLI talks to Minikube's Docker daemon. If the
+    shell already ran `eval $(minikube docker-env)` this is just os.environ."""
+    env = os.environ.copy()
+    if env.get("MINIKUBE_ACTIVE_DOCKERD"):
+        return env
+    env.update(dict(_minikube_docker_env()))
     return env
 
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    # timeout: webhook, collector and anomaly detector share this SQLite file;
+    # wait instead of failing instantly with "database is locked".
+    conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
     return conn
 
 
-def run_pipeline(run_id: int):
+def _update_status(cur, run_id, status):
+    cur.execute("UPDATE pipeline_runs SET build_status = ? WHERE id = ?", (status, run_id))
+
+
+_RUN_QUERY = """SELECT pr.*, r.github_url, r.name AS repo_name, r.k8s_namespace
+                FROM pipeline_runs pr JOIN repositories r ON pr.repository_id = r.id
+                WHERE pr.id = ?"""
+
+
+def _refetch_run(cur, run_id):
+    return cur.execute(_RUN_QUERY, (run_id,)).fetchone()
+
+
+# ── Main entry point ─────────────────────────────────────────────────────
+
+def run_pipeline(run_id: int, environment: str | None = None):
+    deploy_env = environment or DEFAULT_ENVIRONMENT
     conn = get_db()
     cur = conn.cursor()
-    run = cur.execute(
-        """SELECT pr.*, r.github_url, r.name as repo_name, r.k8s_namespace
-           FROM pipeline_runs pr JOIN repositories r ON pr.repository_id = r.id
-           WHERE pr.id = ?""",
-        (run_id,),
-    ).fetchone()
 
+    run = _refetch_run(cur, run_id)
     if run is None:
         conn.close()
         raise ValueError(f"No pipeline run with id {run_id}")
 
+    # A repo registered without a namespace would crash later with a confusing
+    # kubectl error; derive it from the repo name instead.
+    namespace = run["k8s_namespace"] or _k8s_name(run["repo_name"])
+
     print(f"[PIPELINE] Starting run {run_id}")
     print(f"[PIPELINE] Repository: {run['repo_name']} ({run['github_url']})")
     print(f"[PIPELINE] Commit: {run['commit_sha']}")
-    print(f"[PIPELINE] Namespace: {run['k8s_namespace']}")
+    print(f"[PIPELINE] Namespace: {namespace}")
+    print(f"[PIPELINE] Environment: {deploy_env}")
     print(f"[PIPELINE] DEMO_MODE: {DEMO_MODE}")
 
     _update_status(cur, run_id, "running")
@@ -89,13 +176,12 @@ def run_pipeline(run_id: int):
 
     try:
         if DEMO_MODE:
-            image_tag, build_time, tests_passed = _simulate_build_and_test(
-                cur, run, run_id
-            )
+            image_tag, build_time, tests_passed = _simulate_build_and_test(cur, run, run_id)
         else:
             image_tag, build_time, tests_passed = _real_build_and_test(
-                cur, conn, run, run_id, repo_dir
+                cur, run, run_id, repo_dir
             )
+        conn.commit()
 
         if not tests_passed:
             print(f"[PIPELINE] Run {run_id}: tests failed, marking as failed")
@@ -127,10 +213,11 @@ def run_pipeline(run_id: int):
         print(f"[PIPELINE] Run {run_id}: pipeline completed successfully")
 
     except Exception as e:
-        # Ensure the run is NEVER left stuck at 'running'
-        print(f"[PIPELINE] FAILED run {run_id} at stage: {e}")
+        # Never leave the run stuck at 'running'.
+        print(f"[PIPELINE] FAILED run {run_id}: {e}")
         traceback.print_exc()
         try:
+            conn.rollback()
             _update_status(cur, run_id, "failed")
             cur.execute(
                 "UPDATE pipeline_runs SET risk_explanation = ? WHERE id = ?",
@@ -138,12 +225,10 @@ def run_pipeline(run_id: int):
             )
             conn.commit()
         except Exception:
-            # Last resort — if even the DB update fails, just log it
             traceback.print_exc()
         raise
 
     finally:
-        # Clean up cloned repo directory
         if not DEMO_MODE:
             shutil.rmtree(repo_dir, ignore_errors=True)
         conn.close()
@@ -155,7 +240,9 @@ def _predict_deployment_risk(run):
     schema_response = requests.get(f"{base_url}/schema", timeout=5)
     schema_response.raise_for_status()
     schema = schema_response.json()
-    features = {name: None for name in schema["numeric_features"]}
+    features: dict[str, str | int | float | None] = {
+        name: None for name in schema["numeric_features"]
+    }
     features.update({name: "push" for name in schema["categorical_features"] if name == "event"})
     message = run["commit_message"] or ""
     if "commit_message_length" in features:
@@ -175,7 +262,7 @@ def _predict_deployment_risk(run):
             "features": features, "decision": "allow" if probability < threshold else "blocked"}
 
 
-def _real_build_and_test(cur, conn, run, run_id, repo_dir):
+def _real_build_and_test(cur, run, run_id, repo_dir):
     """Non-DEMO_MODE: clone the repo, build the Docker image, run tests.
 
     The Docker build runs inside the Minikube Docker environment (the host
@@ -184,112 +271,96 @@ def _real_build_and_test(cur, conn, run, run_id, repo_dir):
     we fall back to the pre-built image already available in Minikube.
     """
     docker_env = _get_docker_env()
-    image_tag = f"{run['repo_name'].lower()}:{run['commit_sha'][:8]}"
-    build_time = 0.0
-    tests_passed = True  # default; overridden if we can actually run tests
+    sha = _validate_sha(run["commit_sha"])
+    url = _validate_clone_url(run["github_url"])
+    image_tag = f"{_docker_repo_name(run['repo_name'])}:{sha[:IMAGE_SHA_LEN].lower()}"
 
-    # ── 1. Clone at the specific commit ──────────────────────────────
+    # 1. Clone
     clone_ok = True
     try:
         shutil.rmtree(repo_dir, ignore_errors=True)
-        os.makedirs(repo_dir, exist_ok=True)
-        print(f"[PIPELINE] Run {run_id}: cloning {run['github_url']}")
-        _sh(f"git clone {run['github_url']} {repo_dir}")
-        _sh(f"git checkout {run['commit_sha']}", cwd=repo_dir)
+        os.makedirs(WORKDIR, exist_ok=True)
+        print(f"[PIPELINE] Run {run_id}: cloning {url}")
+        _run(["git", "clone", "--quiet", "--", url, repo_dir], timeout=CLONE_TIMEOUT_SEC)
+        _run(["git", "checkout", "--quiet", "--detach", sha], cwd=repo_dir, timeout=60)
         print(f"[PIPELINE] Run {run_id}: clone + checkout OK")
     except RuntimeError as e:
-        print(f"[PIPELINE] Run {run_id}: clone/checkout failed ({e}), "
-              "using pre-built image in Minikube Docker")
+        print(f"[PIPELINE] Run {run_id}: clone/checkout failed ({e}); "
+              "will look for a pre-built image")
         clone_ok = False
 
-    # ── 2. Build Docker image ────────────────────────────────────────
+    build_time = 0.0
+    tests_passed = True
+    files_changed = lines_added = lines_deleted = 0
+
     if clone_ok:
+        # 2. Build
         if not os.path.exists(os.path.join(repo_dir, "Dockerfile")):
-            print(f"[PIPELINE] Run {run_id}: no Dockerfile found in cloned repo")
-            _update_status(cur, run_id, "failed")
-            conn.commit()
-            return image_tag, 0.0, False
-
+            raise RuntimeError("No Dockerfile found at the root of the repository")
         print(f"[PIPELINE] Run {run_id}: building Docker image {image_tag}")
-        build_start = time.time()
-        _sh(f"docker build -t {image_tag} .", cwd=repo_dir, env=docker_env)
-        build_time = round(time.time() - build_start, 1)
+        start = time.time()
+        _run(["docker", "build", "-t", image_tag, "."],
+             cwd=repo_dir, env=docker_env, timeout=BUILD_TIMEOUT_SEC)
+        build_time = round(time.time() - start, 1)
         print(f"[PIPELINE] Run {run_id}: build completed in {build_time}s")
-    else:
-        # Fall back to the pre-built image that's already loaded into
-        # Minikube's Docker daemon (built with `docker build -t
-        # devops-auto-deployment-platform:test .` inside minikube docker-env).
-        fallback_image = f"{run['repo_name'].lower()}:test"
-        print(f"[PIPELINE] Run {run_id}: using fallback image {fallback_image}")
 
-        # Verify the fallback image exists
-        result = subprocess.run(
-            ["docker", "images", "-q", fallback_image],
-            capture_output=True, text=True, env=docker_env,
-        )
-        if result.stdout.strip():
-            image_tag = fallback_image
-            build_time = 0.1  # near-instant since image already exists
-            print(f"[PIPELINE] Run {run_id}: fallback image found: {image_tag}")
-        else:
-            raise RuntimeError(
-                f"No Docker image available: tried building from clone "
-                f"(failed) and fallback image '{fallback_image}' not found "
-                f"in Docker. Run: eval $(minikube docker-env) && "
-                f"docker build -t {fallback_image} ."
-            )
-
-    # ── 3. Run tests ─────────────────────────────────────────────────
-    if clone_ok:
+        # 3. Tests
         print(f"[PIPELINE] Run {run_id}: running tests")
-        test_result = subprocess.run(
-            ["docker", "run", "--rm", image_tag, "sh", "-c",
-             "pytest --tb=short 2>/dev/null || true"],
-            capture_output=True, text=True, timeout=120, env=docker_env,
-        )
-        tests_passed = test_result.returncode == 0
+        tests_passed = _run_tests_in_image(run_id, image_tag, docker_env)
         print(f"[PIPELINE] Run {run_id}: tests {'passed' if tests_passed else 'failed'}")
+
+        # 4. Change metrics for the ML model
+        files_changed, lines_added, lines_deleted = _diff_stats(repo_dir, sha)
     else:
         # If we couldn't clone, we can't run tests — assume passed
         # (the pre-built image was already tested when it was built)
         tests_passed = True
         print(f"[PIPELINE] Run {run_id}: skipping tests (using pre-built image)")
 
-    # ── 4. Record build metrics ──────────────────────────────────────
-    # Preserve available platform build metrics independently of prediction.
-    lines_added = 0
-    lines_deleted = 0
-    files_changed = 0
-
-    if clone_ok:
-        try:
-            diff_stat = _sh("git diff --shortstat HEAD~1 HEAD 2>/dev/null || echo '0 0 0'",
-                            cwd=repo_dir)
-            # Parse "3 files changed, 10 insertions(+), 2 deletions(-)"
-            import re
-            nums = re.findall(r'(\d+)', diff_stat)
-            if len(nums) >= 1:
-                files_changed = int(nums[0])
-            if len(nums) >= 2:
-                lines_added = int(nums[1])
-            if len(nums) >= 3:
-                lines_deleted = int(nums[2])
-        except Exception:
-            pass  # Non-critical platform metric extraction.
-
     cur.execute(
         """UPDATE pipeline_runs
            SET build_status = ?, build_time_sec = ?, test_pass_rate = ?,
                lines_added = ?, lines_deleted = ?, files_changed = ?
            WHERE id = ?""",
-        ("passed" if tests_passed else "failed", build_time,
-         1.0 if tests_passed else 0.0,
+        # build_status is overwritten by run_pipeline's final status anyway.
+        ("running", build_time, 1.0 if tests_passed else 0.0,
          lines_added, lines_deleted, files_changed, run_id),
     )
-    conn.commit()
-
     return image_tag, build_time, tests_passed
 
+
+def _run_tests_in_image(run_id, image_tag, docker_env):
+    """Run the image's pytest suite; a missing pytest command is a test failure."""
+    try:
+        result = subprocess.run(
+            ["docker", "run", "--rm", image_tag, "sh", "-c",
+             "command -v pytest >/dev/null 2>&1 || { echo 'pytest is not installed in image'; exit 127; }; pytest --tb=short"],
+            capture_output=True, text=True, timeout=TEST_TIMEOUT_SEC, env=docker_env,
+        )
+    except subprocess.TimeoutExpired:
+        print(f"[PIPELINE] Run {run_id}: tests timed out after {TEST_TIMEOUT_SEC}s")
+        return False
+    if result.returncode != 0:
+        print(f"[PIPELINE] Run {run_id}: test command failed: {(result.stderr or result.stdout)[-1500:]}")
+    return result.returncode == 0
+
+
+def _diff_stats(repo_dir, sha):
+    """Return (files changed, insertions, deletions) for the selected commit."""
+    output = _run(["git", "show", "--format=", "--numstat", sha], cwd=repo_dir, timeout=30)
+    files_changed = insertions = deletions = 0
+    for line in output.splitlines():
+        added, removed, _path = line.split("\t", 2)
+        # Git reports '-' for binary files, which have no line counts.
+        files_changed += 1
+        if added.isdigit():
+            insertions += int(added)
+        if removed.isdigit():
+            deletions += int(removed)
+    return files_changed, insertions, deletions
+
+
+# ── Demo build / test ────────────────────────────────────────────────────
 
 def _simulate_build_and_test(cur, run, run_id):
     """DEMO_MODE stand-in for the real clone/build/test steps. Produces
@@ -298,9 +369,10 @@ def _simulate_build_and_test(cur, run, run_id):
     import random
 
     print(f"[PIPELINE] Run {run_id}: DEMO_MODE — simulating build and test")
-    time.sleep(1.5)  # feels like a real build in a live demo
+    time.sleep(1.5)
+
     build_time = round(random.uniform(15, 90), 1)
-    tests_passed = random.random() > 0.15  # ~85% pass rate, like real CI
+    tests_passed = random.random() > 0.15
 
     # Use a mix of small and larger demo changes for varied build metrics.
     if random.random() < 0.6:
@@ -317,74 +389,61 @@ def _simulate_build_and_test(cur, run, run_id):
            SET build_status = ?, build_time_sec = ?, test_pass_rate = ?,
                lines_added = ?, lines_deleted = ?, files_changed = ?
            WHERE id = ?""",
-        ("passed" if tests_passed else "failed", build_time,
+        ("running", build_time,
          1.0 if tests_passed else round(random.uniform(0.3, 0.9), 2),
          lines_added, lines_deleted, files_changed, run_id),
     )
 
-    image_tag = f"{run['repo_name'].lower()}:{run['commit_sha'][:8]}-demo"
+    image_tag = f"{_docker_repo_name(run['repo_name'])}:{run['commit_sha'][:IMAGE_SHA_LEN]}-demo"
     print(f"[PIPELINE] Run {run_id}: simulated build_time={build_time}s, "
           f"tests_passed={tests_passed}, image_tag={image_tag}")
     return image_tag, build_time, tests_passed
 
 
-def _refetch_run(cur, run_id):
-    return cur.execute(
-        """SELECT pr.*, r.github_url, r.name as repo_name, r.k8s_namespace
-           FROM pipeline_runs pr JOIN repositories r ON pr.repository_id = r.id
-           WHERE pr.id = ?""",
-        (run_id,),
-    ).fetchone()
-
-
-def _deploy(cur, conn, run_id, image_tag, app_name, namespace):
-    """Deploys the image into the repo's own K8s namespace (Phase 2,
-    Week 5). In DEMO_MODE this just records the deployment as live so a
-    live demo doesn't depend on a running cluster. Outside DEMO_MODE it
-    applies real manifests via kubectl and only marks the deployment
-    'live' once the rollout is actually healthy."""
-    # Kubernetes resource names must be lowercase RFC-1123 labels
-    import re
-    app_name = re.sub(r"[^a-z0-9-]", "-", app_name.lower()).strip("-")[:63]
+def _deploy(cur, conn, run_id, image_tag, app_name, namespace, environment: str = "development"):
+    """Deploys into the repo's own K8s namespace. In DEMO_MODE the
+    deployment is just recorded as live. Otherwise the deployment is only
+    marked 'live' once the rollout is healthy. Returns the deployment id."""
+    app_name = _k8s_name(app_name)
+    namespace = _k8s_name(namespace) if namespace else app_name
+    environment = environment or "development"
 
     print(f"[PIPELINE] Run {run_id}: starting deployment")
-    print(f"[PIPELINE]   image_tag: {image_tag}")
-    print(f"[PIPELINE]   app_name:  {app_name}")
-    print(f"[PIPELINE]   namespace: {namespace}")
+    print(f"[PIPELINE]   image_tag:   {image_tag}")
+    print(f"[PIPELINE]   app_name:    {app_name}")
+    print(f"[PIPELINE]   namespace:   {namespace}")
+    print(f"[PIPELINE]   environment: {environment}")
 
     cur.execute(
-        "INSERT INTO deployments (pipeline_run_id, status, image_tag) VALUES (?, 'deploying', ?)",
-        (run_id, image_tag),
+        "INSERT INTO deployments (pipeline_run_id, status, image_tag, environment) "
+        "VALUES (?, 'deploying', ?, ?)",
+        (run_id, image_tag, environment),
     )
     deployment_id = cur.lastrowid
     conn.commit()
 
     if DEMO_MODE:
         time.sleep(0.5)
-        cur.execute("UPDATE deployments SET status = 'live' WHERE id = ?", (deployment_id,))
+        new_status = "live"
         print(f"[PIPELINE] Run {run_id}: DEMO_MODE — deployment {deployment_id} marked live")
     else:
         try:
-            print(f"[PIPELINE] Run {run_id}: applying Kubernetes manifests")
+            if not k8s_deploy.check_image_available(image_tag, _get_docker_env()):
+                raise RuntimeError(f"Image '{image_tag}' is not available in Docker")
             k8s_deploy.apply_deployment(namespace, app_name, image_tag)
-            print(f"[PIPELINE] Run {run_id}: checking rollout health")
             healthy = k8s_deploy.check_rollout_health(namespace, app_name)
             new_status = "live" if healthy else "failed"
-            print(f"[PIPELINE] Run {run_id}: rollout health = {healthy}, status = {new_status}")
-        except RuntimeError as e:
+            print(f"[PIPELINE] Run {run_id}: rollout healthy={healthy}")
+        except Exception as e:
+            # Any error (kubectl missing, timeout, bad manifest, ...) must
+            # leave the deployment 'failed', never stuck at 'deploying'.
             print(f"[PIPELINE] Run {run_id}: deployment {deployment_id} failed: {e}")
             new_status = "failed"
-        cur.execute(
-            "UPDATE deployments SET status = ? WHERE id = ?", (new_status, deployment_id)
-        )
 
+    cur.execute("UPDATE deployments SET status = ? WHERE id = ?", (new_status, deployment_id))
     conn.commit()
-    print(f"[PIPELINE] Run {run_id}: deployment {deployment_id} complete")
+    print(f"[PIPELINE] Run {run_id}: deployment {deployment_id} complete ({new_status})")
     return deployment_id
-
-
-def _update_status(cur, run_id, status):
-    cur.execute("UPDATE pipeline_runs SET build_status = ? WHERE id = ?", (status, run_id))
 
 
 def _sh(cmd, cwd=None, env=None):

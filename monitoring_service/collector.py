@@ -183,16 +183,16 @@ def run_forever():
                 conn.commit()
                 collected += 1
                 log.info(
-    "  Recorded metrics for deployment %s (%s/%s): "
-    "cpu=%s mem=%s err=%s lat=%sms",
-    dep["deployment_id"],
-    dep["k8s_namespace"],
-    dep["app_name"],
-    f"{m['cpu_usage']:.4f}" if m["cpu_usage"] is not None else "N/A",
-    f"{m['memory_usage']:.0f}" if m["memory_usage"] is not None else "N/A",
-    f"{m['error_rate']:.4f}" if m["error_rate"] is not None else "N/A",
-    f"{m['latency_ms']:.1f}" if m["latency_ms"] is not None else "N/A",
-)
+                    "  Recorded metrics for deployment %s (%s/%s): "
+                    "cpu=%s mem=%s err=%s lat=%sms",
+                    dep["deployment_id"],
+                    dep["k8s_namespace"],
+                    dep["app_name"],
+                    f"{m['cpu_usage']:.4f}" if m["cpu_usage"] is not None else "N/A",
+                    f"{m['memory_usage']:.0f}" if m["memory_usage"] is not None else "N/A",
+                    f"{m['error_rate']:.4f}" if m["error_rate"] is not None else "N/A",
+                    f"{m['latency_ms']:.1f}" if m["latency_ms"] is not None else "N/A",
+                )
 
             if collected == 0 and len(live_deployments) > 0:
                 log.info("  No deployments had valid k8s_namespace, nothing collected")
