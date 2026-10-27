@@ -181,8 +181,9 @@ def run_pipeline(run_id: int, environment: str | None = None):
     try:
         if DEMO_MODE:
             image_tag, build_time, tests_passed = _simulate_build_and_test(cur, run, run_id)
+            container_port = 8080
         else:
-            image_tag, build_time, tests_passed = _real_build_and_test(
+            image_tag, build_time, tests_passed, container_port = _real_build_and_test(
                 cur, run, run_id, repo_dir
             )
         conn.commit()
@@ -209,7 +210,7 @@ def run_pipeline(run_id: int, environment: str | None = None):
 
         deployment_id = _deploy(
             cur, conn, run_id, image_tag, run["repo_name"], namespace,
-            environment=deploy_env,
+            environment=deploy_env, container_port=container_port,
         )
 
         # Read back the status of THIS deployment (not "latest for the run").
@@ -335,12 +336,14 @@ def _real_build_and_test(cur, run, run_id, repo_dir):
 
     build_time = 0.0
     tests_passed = True
+    container_port = 8080
     files_changed = lines_added = lines_deleted = 0
 
     if clone_ok:
         # 2. Build
         if not os.path.exists(os.path.join(repo_dir, "Dockerfile")):
             raise RuntimeError("No Dockerfile found at the root of the repository")
+        container_port = _detect_container_port(os.path.join(repo_dir, "Dockerfile"))
         print(f"[PIPELINE] Run {run_id}: building Docker image {image_tag}")
         start = time.time()
         _run(["docker", "build", "-t", image_tag, "."],
@@ -373,7 +376,26 @@ def _real_build_and_test(cur, run, run_id, repo_dir):
         ("running", build_time, 1.0 if tests_passed else 0.0,
          lines_added, lines_deleted, files_changed, run_id),
     )
-    return image_tag, build_time, tests_passed
+    return image_tag, build_time, tests_passed, container_port
+
+
+def _detect_container_port(dockerfile_path: str, default: int = 8080) -> int:
+    """Return the first numeric EXPOSEd TCP port, or the default port."""
+    try:
+        with open(dockerfile_path, encoding="utf-8") as dockerfile:
+            for line in dockerfile:
+                match = re.match(r"^\s*EXPOSE\s+(.+?)\s*(?:#.*)?$", line, re.IGNORECASE)
+                if not match:
+                    continue
+                for item in match.group(1).split():
+                    port_text, _, protocol = item.partition("/")
+                    if protocol and protocol.lower() != "tcp":
+                        continue
+                    if port_text.isdigit() and 1 <= int(port_text) <= 65535:
+                        return int(port_text)
+    except OSError:
+        pass
+    return default
 
 
 # ── Demo build / test ────────────────────────────────────────────────────
@@ -441,7 +463,10 @@ def _get_risk_score(run, build_time_sec) -> dict:
 
 # ── Deploy ───────────────────────────────────────────────────────────────
 
-def _deploy(cur, conn, run_id, image_tag, app_name, namespace, environment: str = "development"):
+def _deploy(
+    cur, conn, run_id, image_tag, app_name, namespace,
+    environment: str = "development", container_port: int = 8080,
+):
     """Deploys into the repo's own K8s namespace. In DEMO_MODE the
     deployment is just recorded as live. Otherwise the deployment is only
     marked 'live' once the rollout is healthy. Returns the deployment id."""
@@ -455,6 +480,9 @@ def _deploy(cur, conn, run_id, image_tag, app_name, namespace, environment: str 
     print(f"[PIPELINE]   namespace:   {namespace}")
     print(f"[PIPELINE]   environment: {environment}")
 
+    columns = {row[1] for row in cur.execute("PRAGMA table_info(deployments)")}
+    if columns and "access_url" not in columns:
+        cur.execute("ALTER TABLE deployments ADD COLUMN access_url TEXT")
     cur.execute(
         "INSERT INTO deployments (pipeline_run_id, status, image_tag, environment) "
         "VALUES (?, 'deploying', ?, ?)",
@@ -471,7 +499,9 @@ def _deploy(cur, conn, run_id, image_tag, app_name, namespace, environment: str 
         try:
             if not k8s_deploy.check_image_available(image_tag, _get_docker_env()):
                 raise RuntimeError(f"Image '{image_tag}' is not available in Docker")
-            k8s_deploy.apply_deployment(namespace, app_name, image_tag)
+            k8s_deploy.apply_deployment(
+                namespace, app_name, image_tag, container_port=container_port
+            )
             healthy = k8s_deploy.check_rollout_health(namespace, app_name)
             new_status = "live" if healthy else "failed"
             print(f"[PIPELINE] Run {run_id}: rollout healthy={healthy}")
@@ -481,7 +511,13 @@ def _deploy(cur, conn, run_id, image_tag, app_name, namespace, environment: str 
             print(f"[PIPELINE] Run {run_id}: deployment {deployment_id} failed: {e}")
             new_status = "failed"
 
-    cur.execute("UPDATE deployments SET status = ? WHERE id = ?", (new_status, deployment_id))
+    access_url = None
+    if new_status == "live" and not DEMO_MODE:
+        access_url = k8s_deploy.get_access_url(namespace, app_name)
+    cur.execute(
+        "UPDATE deployments SET status = ?, access_url = ? WHERE id = ?",
+        (new_status, access_url, deployment_id),
+    )
     conn.commit()
     print(f"[PIPELINE] Run {run_id}: deployment {deployment_id} complete ({new_status})")
     return deployment_id

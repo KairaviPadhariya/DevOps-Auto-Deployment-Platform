@@ -7,10 +7,12 @@ Expects a CSV with columns:
 lines_added, lines_deleted, files_changed, build_time_sec,
 test_pass_rate, commit_message_length, deploy_failed (0/1 label)
 
-Until you have real historical data, use generate_synthetic_data() below
-to get something working end-to-end, then swap in real data (e.g. from
-TravisTorrent, or your own accumulated pipeline_runs table) once you have it.
+The extracted deployment dataset is prepared by scripts/prepare_training_data.py.
+generate_synthetic_data() remains the documented fallback for environments
+where no labeled real dataset is available.
 """
+from pathlib import Path
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -93,7 +95,18 @@ def train(df: pd.DataFrame):
 
 
 if __name__ == "__main__":
-    df = generate_synthetic_data()
+    script_dir = Path(__file__).resolve().parent
+    training_data_path = script_dir / "data" / "processed" / "training_ready.csv"
+    if training_data_path.exists():
+        print(f"Training on prepared real data: {training_data_path}")
+        df = pd.read_csv(training_data_path)
+    else:
+        print(
+            f"WARNING: {training_data_path} not found; "
+            "falling back to synthetic training data."
+        )
+        df = generate_synthetic_data()
     model = train(df)
-    joblib.dump(model, "model.joblib")
-    print("Saved model.joblib")
+    model_path = script_dir / "model.joblib"
+    joblib.dump(model, model_path)
+    print(f"Saved {model_path}")

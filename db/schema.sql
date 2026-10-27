@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS deployments (
     status          TEXT CHECK(status IN ('deploying','live','rolled_back','failed')) DEFAULT 'deploying',
     deployed_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
     image_tag       TEXT,
-    environment     TEXT NOT NULL DEFAULT 'development'
+    environment     TEXT NOT NULL DEFAULT 'development',
+    access_url      TEXT
 );
 
 CREATE TABLE IF NOT EXISTS metrics (

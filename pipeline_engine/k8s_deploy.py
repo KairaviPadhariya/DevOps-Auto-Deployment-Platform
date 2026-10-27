@@ -40,31 +40,22 @@ def ensure_namespace(namespace: str):
         print(f"[K8S] Namespace '{namespace}' already exists")
 
 
-def apply_deployment(namespace: str, app_name: str, image_tag: str):
+def apply_deployment(
+    namespace: str, app_name: str, image_tag: str, container_port: int = 8080
+):
     """Applies (or rolls forward) a Deployment + Service for this app."""
     ensure_namespace(namespace)
-
-    result = _kubectl(
-        ["get", "deployment", app_name, "-n", namespace], check=False
+    if not isinstance(container_port, int) or not 1 <= container_port <= 65535:
+        raise ValueError(f"Invalid container port: {container_port!r}")
+    print(f"[K8S] Applying manifests for '{app_name}' on container port {container_port}")
+    manifest = _render_manifest(app_name, image_tag, namespace, container_port)
+    result = subprocess.run(
+        ["kubectl", "apply", "-f", "-"],
+        input=manifest, capture_output=True, text=True,
     )
-    if result.returncode == 0:
-        # Already deployed before — just roll the new image out
-        print(f"[K8S] Deployment '{app_name}' exists, updating image to {image_tag}")
-        _kubectl([
-            "set", "image", f"deployment/{app_name}",
-            f"{app_name}={image_tag}", "-n", namespace,
-        ])
-    else:
-        # First deploy for this repo — render the templates and apply
-        print(f"[K8S] First deploy for '{app_name}', rendering and applying manifests")
-        manifest = _render_manifest(app_name, image_tag, namespace)
-        result = subprocess.run(
-            ["kubectl", "apply", "-f", "-"],
-            input=manifest, capture_output=True, text=True,
-        )
-        print(f"[K8S] kubectl apply output: {result.stdout.strip()}")
-        if result.returncode != 0:
-            raise RuntimeError(f"kubectl apply failed: {result.stderr}")
+    print(f"[K8S] kubectl apply output: {result.stdout.strip()}")
+    if result.returncode != 0:
+        raise RuntimeError(f"kubectl apply failed: {result.stderr}")
 
     print(f"[K8S] Waiting for rollout of deployment/{app_name} in {namespace}")
     _kubectl([
@@ -74,7 +65,7 @@ def apply_deployment(namespace: str, app_name: str, image_tag: str):
     print(f"[K8S] Rollout complete for deployment/{app_name}")
 
 
-def _render_manifest(app_name, image_tag, namespace):
+def _render_manifest(app_name, image_tag, namespace, container_port: int = 8080):
     with open(os.path.join(MANIFEST_DIR, "deployment-template.yaml")) as f:
         deploy_yaml = f.read()
     with open(os.path.join(MANIFEST_DIR, "service-template.yaml")) as f:
@@ -84,11 +75,45 @@ def _render_manifest(app_name, image_tag, namespace):
         "{{APP_NAME}}": app_name,
         "{{IMAGE_TAG}}": image_tag,
         "{{NAMESPACE}}": namespace,
+        "{{CONTAINER_PORT}}": str(container_port),
     }
     for k, v in subs.items():
         deploy_yaml = deploy_yaml.replace(k, v)
         svc_yaml = svc_yaml.replace(k, v)
     return deploy_yaml + "\n---\n" + svc_yaml
+
+
+def get_access_url(namespace: str, app_name: str) -> str | None:
+    """Build a browser URL from the service's NodePort and Minikube IP."""
+    try:
+        service = subprocess.run(
+            ["kubectl", "get", "service", app_name, "-n", namespace,
+             "-o", "jsonpath={.spec.ports[0].nodePort}"],
+            capture_output=True, text=True, timeout=15,
+        )
+        node_port = service.stdout.strip()
+        if service.returncode == 0 and node_port.isdigit():
+            minikube_ip = subprocess.run(
+                ["minikube", "ip"], capture_output=True, text=True, timeout=15
+            )
+            address = minikube_ip.stdout.strip()
+            if minikube_ip.returncode == 0 and address:
+                return f"http://{address}:{node_port}"
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+    # `minikube service --url` also works with a NodePort service and handles
+    # Minikube drivers that expose a host-side tunnel instead of a routable IP.
+    try:
+        result = subprocess.run(
+            ["minikube", "service", app_name, "-n", namespace, "--url"],
+            capture_output=True, text=True, timeout=15,
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            return result.stdout.strip().splitlines()[0]
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return None
 
 
 def check_rollout_health(namespace: str, app_name: str) -> bool:
