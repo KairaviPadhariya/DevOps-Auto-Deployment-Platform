@@ -97,7 +97,7 @@ def metrics():
     """Prometheus scrape endpoint — returns metrics in exposition format."""
     return Response(
         generate_latest(REGISTRY),
-        mimetype=CONTENT_TYPE_LATEST,
+        content_type=CONTENT_TYPE_LATEST,
     )
 
 
