@@ -58,7 +58,29 @@ CREATE TABLE IF NOT EXISTS rollback_events (
     rolled_back_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- ML predictions are independent from platform build/deployment outcomes.
+CREATE TABLE IF NOT EXISTS workflow_predictions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    repository_id INTEGER NOT NULL REFERENCES repositories(id),
+    github_run_id TEXT NOT NULL,
+    run_attempt INTEGER NOT NULL DEFAULT 1,
+    commit_sha TEXT,
+    workflow_name TEXT,
+    prediction_status TEXT NOT NULL CHECK(prediction_status IN ('predicted','unavailable','not_predicted')),
+    predicted_failure_probability REAL,
+    predicted_failure INTEGER,
+    risk_level TEXT,
+    classification_threshold REAL,
+    model_version TEXT,
+    prediction_timestamp TEXT,
+    prediction_source TEXT,
+    prediction_error TEXT,
+    actual_conclusion TEXT,
+    actual_recorded_at TEXT,
+    UNIQUE(repository_id, github_run_id, run_attempt)
+);
+
 CREATE INDEX IF NOT EXISTS idx_runs_repo ON pipeline_runs(repository_id);
 CREATE INDEX IF NOT EXISTS idx_deploy_run ON deployments(pipeline_run_id);
 CREATE INDEX IF NOT EXISTS idx_metrics_deploy ON metrics(deployment_id);
-CREATE INDEX IF NOT EXISTS idx_deploy_env ON deployments(environment);
+CREATE INDEX IF NOT EXISTS idx_workflow_predictions_repo_time ON workflow_predictions(repository_id, prediction_timestamp);

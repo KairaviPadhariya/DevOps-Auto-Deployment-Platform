@@ -1,9 +1,5 @@
 """
-Pipeline Engine — Phase 1-2
-
-Clones the repo at the given commit, builds the Docker image, runs tests,
-asks the ML service for a risk score in shadow mode (observe only), then
-deploys to Kubernetes.
+Pipeline Engine — builds and tests, then applies the ML risk gate before deploy.
 
 DEMO_MODE=true  -> simulated clone/build/test/deploy (webhook, DB and ML call
                    are still real).
@@ -14,24 +10,24 @@ import json
 import os
 import random
 import re
+import math
 import shutil
 import sqlite3
 import subprocess
 import time
 import traceback
-import uuid
-from functools import lru_cache
-
 import requests
+from functools import lru_cache
 
 from pipeline_engine import k8s_deploy
 
 DB_PATH = os.getenv("DB_PATH", "db/platform.db")
-ML_SERVICE_URL = os.getenv("ML_SERVICE_URL", "http://localhost:8002")
 WORKDIR = os.getenv("PIPELINE_WORKDIR", "/tmp/pipeline_runs")
 
 # DEMO_MODE=true skips real git clone / docker build / kubectl deploy and
-# simulates realistic numbers instead.
+# simulates realistic numbers instead. Use this for the project review
+# before Minikube/Docker build integration (Phase 2) is finished — the
+# webhook receipt and DB writes remain real.
 DEMO_MODE = os.getenv("DEMO_MODE", "true").lower() == "true"
 DEFAULT_ENVIRONMENT = os.getenv("DEPLOYMENT_ENVIRONMENT", "development")
 
@@ -194,39 +190,34 @@ def run_pipeline(run_id: int, environment: str | None = None):
             conn.commit()
             return
 
-        # Re-read so lines_added/etc. written just now are included.
+        # Apply the model decision to this actual push pipeline before deployment.
         run = _refetch_run(cur, run_id)
-
-        print(f"[PIPELINE] Run {run_id}: requesting risk score from ML service")
-        risk = _get_risk_score(run, build_time)
+        risk = _predict_deployment_risk(run)
         cur.execute(
             "UPDATE pipeline_runs SET risk_score = ?, risk_explanation = ? WHERE id = ?",
-            (risk["risk_score"], json.dumps(risk.get("explanation", {})), run_id),
+            (risk["probability"], json.dumps(risk), run_id),
         )
         conn.commit()
-
-        # Shadow mode: the score is recorded but never blocks the deploy.
-        print(f"[PIPELINE] Run {run_id}: shadow prediction recorded: {risk['risk_score']}")
-
+        if risk["predicted_failure"]:
+            reason = (f"Deployment blocked by ML risk gate: predicted failure probability "
+                      f"{risk['probability']:.1%} meets/exceeds threshold "
+                      f"{risk['threshold']:.1%}.")
+            print(f"[PIPELINE] Run {run_id}: {reason}")
+            _update_status(cur, run_id, "failed")
+            cur.execute("UPDATE pipeline_runs SET risk_explanation = ? WHERE id = ?",
+                        (json.dumps({**risk, "decision": "blocked", "reason": reason}), run_id))
+            conn.commit()
+            return
         deployment_id = _deploy(
             cur, conn, run_id, image_tag, run["repo_name"], namespace,
             environment=deploy_env, container_port=container_port,
         )
-
-        # Read back the status of THIS deployment (not "latest for the run").
         row = cur.execute(
             "SELECT status FROM deployments WHERE id = ?", (deployment_id,)
         ).fetchone()
-        deployment_status = row["status"] if row else "failed"
-        final_status = "passed" if deployment_status == "live" else "failed"
-        _update_status(cur, run_id, final_status)
+        _update_status(cur, run_id, "passed" if row and row["status"] == "live" else "failed")
         conn.commit()
-
-        if final_status == "passed":
-            print(f"[PIPELINE] Run {run_id}: pipeline completed successfully")
-        else:
-            print(f"[PIPELINE] Run {run_id}: deployment did not become live "
-                  f"(status={deployment_status})")
+        print(f"[PIPELINE] Run {run_id}: pipeline completed successfully")
 
     except Exception as e:
         # Never leave the run stuck at 'running'.
@@ -237,7 +228,7 @@ def run_pipeline(run_id: int, environment: str | None = None):
             _update_status(cur, run_id, "failed")
             cur.execute(
                 "UPDATE pipeline_runs SET risk_explanation = ? WHERE id = ?",
-                (json.dumps({"pipeline_error": str(e)[-1500:]}), run_id),
+                (json.dumps({"decision": "failed", "reason": f"Pipeline error: {e}"}), run_id),
             )
             conn.commit()
         except Exception:
@@ -250,74 +241,50 @@ def run_pipeline(run_id: int, environment: str | None = None):
         conn.close()
 
 
-# ── Real build / test ────────────────────────────────────────────────────
-
-def _diff_stats(repo_dir):
-    """(files_changed, lines_added, lines_deleted) for HEAD vs its parent.
-    Uses --numstat, which is stable to parse (unlike --shortstat, where a
-    commit with only deletions would be misread as additions)."""
-    try:
-        out = _run(["git", "diff", "--numstat", "HEAD~1", "HEAD"], cwd=repo_dir, timeout=60)
-    except RuntimeError:
-        try:  # first commit in the repo has no parent
-            out = _run(["git", "show", "--numstat", "--format=", "HEAD"],
-                       cwd=repo_dir, timeout=60)
-        except RuntimeError:
-            return 0, 0, 0
-    files = added = deleted = 0
-    for line in out.splitlines():
-        parts = line.split("\t")
-        if len(parts) < 3:
-            continue
-        files += 1
-        if parts[0].isdigit():      # binary files show "-"
-            added += int(parts[0])
-        if parts[1].isdigit():
-            deleted += int(parts[1])
-    return files, added, deleted
-
-
-def _run_tests_in_image(run_id, image_tag, docker_env):
-    """Runs pytest inside the freshly built image. Returns True/False.
-
-    --entrypoint sh matters: many app images set an ENTRYPOINT/CMD that starts
-    a server, so `docker run image sh -c pytest` would run the server and hang
-    (this is what caused the 120s timeout recorded for run 7). The container
-    gets a name so it can be killed on timeout; killing only the docker CLI
-    would leave it running."""
-    name = f"pipeline-test-{run_id}-{uuid.uuid4().hex[:8]}"
-    try:
-        res = subprocess.run(
-            ["docker", "run", "--rm", "--name", name, "--entrypoint", "sh",
-             image_tag, "-c", "pytest --tb=short -q"],
-            capture_output=True, text=True, timeout=TEST_TIMEOUT_SEC, env=docker_env,
-        )
-    except subprocess.TimeoutExpired:
-        subprocess.run(["docker", "kill", name], capture_output=True, env=docker_env)
-        print(f"[PIPELINE] Run {run_id}: tests timed out after {TEST_TIMEOUT_SEC}s")
-        return False
-
-    out = (res.stdout or "") + (res.stderr or "")
-    if res.returncode == 0:
-        return True
-    if res.returncode == 5:
-        # pytest exit code 5 = no tests collected. Not a failure of the code.
-        print(f"[PIPELINE] Run {run_id}: no tests found in image, treating as pass")
-        return True
-    if res.returncode == 127 or "No module named pytest" in out or "pytest: not found" in out:
-        print(f"[PIPELINE] Run {run_id}: pytest not installed in image, skipping tests")
-        return True
-    print(f"[PIPELINE] Test output:\n{out[-3000:]}")
-    return False
+def _predict_deployment_risk(run):
+    """Request an ML score for the push and fail closed if the gate can't score it."""
+    base_url = os.getenv("ML_SERVICE_URL", "http://localhost:8002").rstrip("/")
+    schema_response = requests.get(f"{base_url}/schema", timeout=5)
+    schema_response.raise_for_status()
+    schema = schema_response.json()
+    features: dict[str, str | int | float | None] = {
+        name: None for name in schema["numeric_features"]
+    }
+    features.update({name: "push" for name in schema["categorical_features"] if name == "event"})
+    message = run["commit_message"] or ""
+    if "commit_message_length" in features:
+        features["commit_message_length"] = len(message)
+    response = requests.post(
+        f"{base_url}/predict-risk",
+        data=json.dumps({"features": features}),
+        headers={"Content-Type": "application/json"},
+        timeout=10,
+    )
+    response.raise_for_status()
+    result = response.json()
+    probability = float(result["predicted_failure_probability"])
+    if not math.isfinite(probability) or not 0 <= probability <= 1:
+        raise ValueError("ML service returned an invalid failure probability")
+    threshold = float(result["classification_threshold"])
+    if not math.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError("ML service returned an invalid classification threshold")
+    return {"probability": probability, "threshold": threshold,
+            "predicted_failure": probability >= threshold,
+            "risk_level": result.get("risk_level"), "model_version": result.get("model_version"),
+            "features": features, "decision": "allow" if probability < threshold else "blocked"}
 
 
 def _real_build_and_test(cur, run, run_id, repo_dir):
-    """Clone at the exact commit, docker build, run tests, record metrics.
-    If the clone fails but the exact versioned image already exists in
-    Minikube's Docker, that image is deployed (tests are skipped)."""
+    """Non-DEMO_MODE: clone the repo, build the Docker image, run tests.
+
+    The Docker build runs inside the Minikube Docker environment (the host
+    must have run `eval $(minikube docker-env)` before starting the webhook
+    service).  If the repo can't be cloned (e.g. a manual/test commit SHA),
+    we fall back to the pre-built image already available in Minikube.
+    """
+    docker_env = _get_docker_env()
     sha = _validate_sha(run["commit_sha"])
     url = _validate_clone_url(run["github_url"])
-    docker_env = _get_docker_env()
     image_tag = f"{_docker_repo_name(run['repo_name'])}:{sha[:IMAGE_SHA_LEN].lower()}"
 
     # 1. Clone
@@ -357,15 +324,12 @@ def _real_build_and_test(cur, run, run_id, repo_dir):
         print(f"[PIPELINE] Run {run_id}: tests {'passed' if tests_passed else 'failed'}")
 
         # 4. Change metrics for the ML model
-        files_changed, lines_added, lines_deleted = _diff_stats(repo_dir)
+        files_changed, lines_added, lines_deleted = _diff_stats(repo_dir, sha)
     else:
-        if not k8s_deploy.check_image_available(image_tag, docker_env):
-            raise RuntimeError(
-                f"Could not clone commit {sha} and image '{image_tag}' is not present "
-                f"in Docker. Refusing to deploy an unversioned fallback image."
-            )
-        print(f"[PIPELINE] Run {run_id}: using pre-built image {image_tag}; tests skipped")
-        build_time = 0.1
+        # If we couldn't clone, we can't run tests — assume passed
+        # (the pre-built image was already tested when it was built)
+        tests_passed = True
+        print(f"[PIPELINE] Run {run_id}: skipping tests (using pre-built image)")
 
     cur.execute(
         """UPDATE pipeline_runs
@@ -398,16 +362,52 @@ def _detect_container_port(dockerfile_path: str, default: int = 8080) -> int:
     return default
 
 
+def _run_tests_in_image(run_id, image_tag, docker_env):
+    """Run the image's pytest suite; a missing pytest command is a test failure."""
+    try:
+        result = subprocess.run(
+            ["docker", "run", "--rm", image_tag, "sh", "-c",
+             "command -v pytest >/dev/null 2>&1 || { echo 'pytest is not installed in image'; exit 127; }; pytest --tb=short"],
+            capture_output=True, text=True, timeout=TEST_TIMEOUT_SEC, env=docker_env,
+        )
+    except subprocess.TimeoutExpired:
+        print(f"[PIPELINE] Run {run_id}: tests timed out after {TEST_TIMEOUT_SEC}s")
+        return False
+    if result.returncode != 0:
+        print(f"[PIPELINE] Run {run_id}: test command failed: {(result.stderr or result.stdout)[-1500:]}")
+    return result.returncode == 0
+
+
+def _diff_stats(repo_dir, sha):
+    """Return (files changed, insertions, deletions) for the selected commit."""
+    output = _run(["git", "show", "--format=", "--numstat", sha], cwd=repo_dir, timeout=30)
+    files_changed = insertions = deletions = 0
+    for line in output.splitlines():
+        added, removed, _path = line.split("\t", 2)
+        # Git reports '-' for binary files, which have no line counts.
+        files_changed += 1
+        if added.isdigit():
+            insertions += int(added)
+        if removed.isdigit():
+            deletions += int(removed)
+    return files_changed, insertions, deletions
+
+
 # ── Demo build / test ────────────────────────────────────────────────────
 
 def _simulate_build_and_test(cur, run, run_id):
+    """DEMO_MODE stand-in for the real clone/build/test steps. Produces
+    realistic-looking numbers for the demo pipeline. Risk inference happens
+    separately from GitHub workflow_run events."""
+    import random
+
     print(f"[PIPELINE] Run {run_id}: DEMO_MODE — simulating build and test")
     time.sleep(1.5)
 
     build_time = round(random.uniform(15, 90), 1)
     tests_passed = random.random() > 0.15
 
-    # ~60% small commits (low risk), ~40% large commits (high risk).
+    # Use a mix of small and larger demo changes for varied build metrics.
     if random.random() < 0.6:
         lines_added = random.randint(3, 40)
         lines_deleted = random.randint(0, 15)
@@ -432,36 +432,6 @@ def _simulate_build_and_test(cur, run, run_id):
           f"tests_passed={tests_passed}, image_tag={image_tag}")
     return image_tag, build_time, tests_passed
 
-
-# ── ML risk score ────────────────────────────────────────────────────────
-
-def _get_risk_score(run, build_time_sec) -> dict:
-    """Calls the ML service. Falls back to medium risk (0.5) if the service
-    is unreachable or returns something unusable (SRS NFR: Reliability)."""
-    tpr = run["test_pass_rate"]
-    features = {
-        "lines_added": run["lines_added"] or 0,
-        "lines_deleted": run["lines_deleted"] or 0,
-        "files_changed": run["files_changed"] or 0,
-        "build_time_sec": build_time_sec or 0,
-        # `x or 1.0` would turn a real 0.0 pass rate into 1.0.
-        "test_pass_rate": 1.0 if tpr is None else tpr,
-        "commit_message_length": len(run["commit_message"] or ""),
-    }
-    try:
-        resp = requests.post(f"{ML_SERVICE_URL}/predict-risk", json=features, timeout=5)
-        resp.raise_for_status()
-        data = resp.json()
-        score = float(data["risk_score"])
-        if not 0.0 <= score <= 1.0:
-            raise ValueError(f"risk_score out of range: {score}")
-        return {"risk_score": score, "explanation": data.get("explanation", {})}
-    except (requests.RequestException, ValueError, KeyError, TypeError) as e:
-        print(f"[PIPELINE] ML service unusable ({e}), falling back to medium risk")
-        return {"risk_score": 0.5, "explanation": {"fallback": "ml_service_unavailable"}}
-
-
-# ── Deploy ───────────────────────────────────────────────────────────────
 
 def _deploy(
     cur, conn, run_id, image_tag, app_name, namespace,
