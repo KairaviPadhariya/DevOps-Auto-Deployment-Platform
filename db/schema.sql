@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS pipeline_runs (
     commit_message  TEXT,
     pushed_at       DATETIME,
     build_status    TEXT CHECK(build_status IN ('pending','running','passed','failed')) DEFAULT 'pending',
+    test_result     TEXT CHECK(test_result IN ('passed','failed','skipped')) DEFAULT NULL,
     test_pass_rate  REAL,
     build_time_sec  REAL,
     lines_added     INTEGER,
@@ -26,13 +27,14 @@ CREATE TABLE IF NOT EXISTS pipeline_runs (
     files_changed   INTEGER,
     risk_score      REAL,               -- 0.0 - 1.0, from ML service
     risk_explanation TEXT,              -- JSON blob of feature importances
+    outcome_label   INTEGER,           -- 0=healthy, 1=failed/rolled_back (for training export)
     created_at      DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS deployments (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     pipeline_run_id INTEGER NOT NULL REFERENCES pipeline_runs(id),
-    status          TEXT CHECK(status IN ('deploying','live','rolled_back','failed')) DEFAULT 'deploying',
+    status          TEXT CHECK(status IN ('deploying','live','rolled_back','failed','blocked')) DEFAULT 'deploying',
     deployed_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
     image_tag       TEXT,
     environment     TEXT NOT NULL DEFAULT 'development',
@@ -55,6 +57,7 @@ CREATE TABLE IF NOT EXISTS rollback_events (
     trigger_type    TEXT CHECK(trigger_type IN ('high_risk_score','anomaly_detected','manual','manual_api','manual_cli')) NOT NULL,
     triggered_by    TEXT,               -- 'system' or a user id, for manual rollbacks
     reason          TEXT,
+    duration_sec    REAL,               -- seconds from anomaly detection to rollback complete
     rolled_back_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 

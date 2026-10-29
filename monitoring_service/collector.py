@@ -70,32 +70,35 @@ def collect_for_deployment(namespace: str, app_name: str) -> dict:
     CPU / memory come from cAdvisor (always available on any K8s node).
     error_rate and latency require the app to expose Prometheus-format
     metrics (http_requests_total, http_request_duration_seconds_bucket).
-    If the app doesn't expose them, those fields stay None → stored as 0.0.
+    If the app doesn't expose them, those fields stay None (stored as NULL).
+
+    NOTE: Demo apps must expose http_requests_total and
+    http_request_duration_seconds for error_rate and latency to be collected.
     """
-    # CPU: total cores used, excluding the POD infrastructure container
+    # CPU: total cores used, scoped by namespace
     cpu = query_prometheus(
         f'sum(rate(container_cpu_usage_seconds_total'
         f'{{namespace="{namespace}",pod=~"(?i){app_name}.*"}}[2m]))'
     )
-    # Memory: working-set bytes (what the OOM killer uses), not total RSS
+    # Memory: working-set bytes (what the OOM killer uses), scoped by namespace
     memory = query_prometheus(
         f'sum(container_memory_working_set_bytes'
         f'{{namespace="{namespace}",pod=~"(?i){app_name}.*"}})'
     )
-    # Error rate: fraction of 5xx responses (needs app /metrics endpoint)
+    # Error rate: fraction of 5xx responses, scoped by namespace
     error_query = (
         '('
         'sum(rate(http_requests_total{'
-        f'namespace="{namespace}",status=~"5.."' 
+        f'namespace="{namespace}",status=~"5.."'
         '}[2m])) or vector(0)'
         ') / clamp_min('
         f'sum(rate(http_requests_total{{namespace="{namespace}"}}[2m]))'
         ', 1e-9)'
     )
-    # p95 latency in ms (needs app /metrics endpoint)
+    # p95 latency in ms, scoped by namespace
     latency_query = (
         'histogram_quantile(0.95, '
-        'sum(rate(http_request_duration_seconds_bucket[2m])) by (le)) '
+        f'sum(rate(http_request_duration_seconds_bucket{{namespace="{namespace}"}}[2m])) by (le)) '
         '* 1000'
     )
 
@@ -120,9 +123,16 @@ def collect_for_deployment(namespace: str, app_name: str) -> dict:
 
     if missing:
         log.info(
-            "  [%s/%s] metrics found: %s | missing: %s",
+            "  [%s/%s] metrics found: %s | missing (stored as NULL): %s",
             namespace, app_name, found, missing,
         )
+        if "error_rate" in missing and "latency_ms" in missing:
+            log.info(
+                "  [%s/%s] App may not expose /metrics endpoint. "
+                "Demo apps must expose http_requests_total and "
+                "http_request_duration_seconds for these metrics.",
+                namespace, app_name,
+            )
 
     return {
         "cpu_usage": cpu,

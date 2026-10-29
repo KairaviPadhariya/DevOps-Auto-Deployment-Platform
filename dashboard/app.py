@@ -134,14 +134,19 @@ def timeline(run: dict) -> None:
 
 
 def contribution_data(raw) -> pd.DataFrame:
+    """Extract contributions ONLY from risk_explanation['contributions']."""
     try:
         obj = json.loads(raw) if isinstance(raw, str) else raw
     except (ValueError, TypeError):
         obj = {}
     if not isinstance(obj, dict):
         return pd.DataFrame(columns=["Feature", "Contribution"])
+    # Only read from the 'contributions' sub-key (FR15)
+    contribs = obj.get("contributions", {})
+    if not isinstance(contribs, dict):
+        return pd.DataFrame(columns=["Feature", "Contribution"])
     vals = []
-    for key, value in obj.items():
+    for key, value in contribs.items():
         try:
             number = float(value)
         except (ValueError, TypeError):
@@ -269,19 +274,38 @@ with deploy_tab:
             timeline(run)
             risk = run.get("risk_score")
             if risk is not None:
-                likely_pass = float(risk) < 0.7
+                # Use the stored threshold from risk_explanation, not hard-coded 0.7
+                threshold = 0.7
+                risk_expl = run.get("risk_explanation")
+                if risk_expl:
+                    try:
+                        expl_obj = json.loads(risk_expl) if isinstance(risk_expl, str) else risk_expl
+                        if isinstance(expl_obj, dict) and "threshold" in expl_obj:
+                            threshold = float(expl_obj["threshold"])
+                    except (ValueError, TypeError):
+                        pass
+                stored_risk_level = run.get("risk_level")
+                likely_pass = float(risk) < threshold
+                if stored_risk_level:
+                    label = f"{stored_risk_level.upper()} RISK"
+                else:
+                    label = "LIKELY TO PASS" if likely_pass else "LIKELY TO FAIL"
+                verdict_text = f"PASS · {label}" if likely_pass else f"FAIL · {label}"
                 st.markdown(
                     f"<div style='padding:14px;border-radius:10px;background:{'#167d45' if likely_pass else '#a32929'};"
                     f"color:white;font-size:26px;font-weight:700;text-align:center'>"
-                    f"{'PASS · LIKELY TO PASS' if likely_pass else 'FAIL · LIKELY TO FAIL'}</div>",
+                    f"{verdict_text}</div>",
                     unsafe_allow_html=True,
                 )
-                st.progress(max(0.0, min(1.0, float(risk))), text=f"Risk score: {float(risk):.3f} (threshold 0.700)")
+                st.progress(max(0.0, min(1.0, float(risk))), text=f"Risk score: {float(risk):.3f} (threshold {threshold:.3f})")
             else:
                 st.info("Risk score will appear after pipeline scoring completes.")
             left, right = st.columns(2)
             left.metric("Build status", run.get("build_status") or "Unknown")
-            right.metric("Deployment", run.get("deployment_status") or ("Blocked" if run.get("blocked") else "Not deployed"))
+            dep_display = run.get("deployment_status") or ("Blocked" if run.get("blocked") else "Not deployed")
+            if dep_display == "blocked":
+                dep_display = "Blocked"
+            right.metric("Deployment", dep_display)
             contributions = contribution_data(run.get("risk_explanation"))
             if not contributions.empty:
                 st.markdown("**Feature contributions**")

@@ -82,25 +82,37 @@ py -m pytest tests -v
 ```
 
 ## 6. Open the dashboard
-The dashboard reads `db/platform.db` in read-only mode and refreshes its data
-every 15 seconds. Start it from the project root:
+Run the dashboard and its API/ML dependencies in Docker, so their Python
+packages stay isolated from your normal system Python:
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r dashboard/requirements.txt
-streamlit run dashboard/app.py
+docker compose up --build -d webhook-service ml-service dashboard
 ```
-Open the local URL printed by Streamlit (usually `http://localhost:8501`).
-Use the repository selector in the sidebar to filter pipeline runs,
+Open `http://localhost:8501`. The dashboard reads `db/platform.db` in
+read-only mode and uses the repository selector in the sidebar to filter runs,
 deployments, rollback history, and the risk-score chart. To use another
-SQLite database, set `DB_PATH` before starting Streamlit.
+SQLite database, update the dashboard service's `DB_PATH` in Compose.
 
 ## 7. Open Grafana project dashboards
-Start the Minikube monitoring resources and Grafana from the project root:
+Start Minikube's monitoring resources from the project root:
 ```bash
+minikube start
 kubectl apply -f k8s_manifests/monitoring/
-docker compose up -d grafana
 ```
+In a separate terminal, keep Prometheus port-forwarding active:
+```bash
+kubectl port-forward -n monitoring svc/prometheus 19090:9090
+```
+Start the API, ML service, Streamlit dashboard, and Grafana in another terminal:
+```bash
+docker compose up --build -d webhook-service ml-service dashboard grafana
+```
+If you have a locally started webhook server holding port 8001, stop it before
+starting the Compose services. Find its PID with `lsof -nP -iTCP:8001 -sTCP:LISTEN`
+and stop that process with `kill <PID>`.
+This runs each Python component with its own container dependencies, avoiding
+conflicts between the FastAPI and Streamlit dependency versions. The dashboard
+reads the shared SQLite DB read-only and reaches the API over the Compose network.
+
 Open `http://localhost:3000` and sign in with `admin` / `admin` (change the
 password for non-demo use). Grafana provisions the Prometheus datasource and
 the **Predictive Auto-Deploy** dashboard automatically. The dashboard has a
@@ -109,18 +121,10 @@ request rate, 5xx error ratio, p95 latency, and target availability (`up`).
 Open the dashboard directly at
 `http://localhost:3000/d/predictive-auto-deploy-overview/predictive-auto-deploy`.
 
-The datasource uses `http://host.docker.internal:30090`, which reaches the
-Prometheus NodePort on the Minikube host from Grafana in Docker Desktop. On a
-Docker host that does not provide `host.docker.internal`, forward Prometheus
-on the host:
-```bash
-kubectl port-forward -n monitoring svc/prometheus 19090:9090
-```
-Then change `url` in
-`grafana/provisioning/datasources/prometheus.yml` to
-`http://host.docker.internal:19090` and restart Grafana with
-`docker compose restart grafana`. Keep the port-forward running while using
-Grafana.
+Grafana's provisioned datasource uses `http://host.docker.internal:19090` to
+reach that port-forward from Docker Desktop. Keep the port-forward terminal
+running while using Grafana. Prometheus is available directly at
+`http://localhost:19090`.
 
 ## Model monitoring notes
 1. Review gated pipeline decisions against completed outcomes before changing

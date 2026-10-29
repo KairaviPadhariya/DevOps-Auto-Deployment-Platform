@@ -222,7 +222,7 @@ def _register_github_webhook(owner: str, repo: str, secret: str) -> tuple[bool, 
             json={
                 "name": "web",
                 "active": True,
-                "events": ["push"],
+                "events": ["push", "workflow_run"],
                 "config": {
                     "url": callback_url,
                     "content_type": "json",
@@ -296,7 +296,29 @@ def _run_outcome(run: sqlite3.Row) -> dict[str, Any]:
     deployment_status = run["deployment_status"]
     build_status = run["build_status"]
     reason = None
-    if deployment_status == "live":
+
+    # Determine threshold from the stored risk_explanation, falling back to 0.7
+    threshold = 0.7
+    explanation = run["risk_explanation"]
+    if explanation:
+        try:
+            expl_obj = json.loads(explanation)
+            if isinstance(expl_obj, dict) and "threshold" in expl_obj:
+                threshold = float(expl_obj["threshold"])
+        except (ValueError, AttributeError, TypeError):
+            pass
+
+    if deployment_status == "blocked":
+        deployed, blocked = False, True
+        reason = "Deployment blocked by ML risk gate"
+        if explanation:
+            try:
+                expl_obj = json.loads(explanation)
+                if isinstance(expl_obj, dict) and "reason" in expl_obj:
+                    reason = expl_obj["reason"]
+            except (ValueError, AttributeError, TypeError):
+                pass
+    elif deployment_status == "live":
         deployed, blocked = True, False
         reason = "Deployment is live"
     elif deployment_status == "rolled_back":
@@ -307,10 +329,10 @@ def _run_outcome(run: sqlite3.Row) -> dict[str, Any]:
         reason = "Deployment failed"
     elif build_status == "failed":
         deployed, blocked = False, True
-        explanation = run["risk_explanation"]
         if explanation:
             try:
-                error = json.loads(explanation).get("pipeline_error")
+                expl_obj = json.loads(explanation)
+                error = expl_obj.get("pipeline_error") if isinstance(expl_obj, dict) else None
                 if error:
                     reason = error
             except (ValueError, AttributeError):
@@ -322,12 +344,24 @@ def _run_outcome(run: sqlite3.Row) -> dict[str, Any]:
     else:
         deployed, blocked = False, False
         reason = "No deployment recorded"
+
+    # Use the stored threshold (not hard-coded 0.7) for verdict
+    risk_level = None
+    if explanation:
+        try:
+            expl_obj = json.loads(explanation)
+            if isinstance(expl_obj, dict):
+                risk_level = expl_obj.get("risk_level")
+        except (ValueError, AttributeError, TypeError):
+            pass
+
     return {
-        "verdict": "likely_pass" if score is not None and score < 0.7 else "likely_fail",
+        "verdict": "likely_pass" if score is not None and score < threshold else "likely_fail",
         "deployment_status": deployment_status,
         "deployed": deployed,
         "blocked": blocked,
         "deployment_reason": reason,
+        "risk_level": risk_level,
     }
 
 
@@ -544,7 +578,28 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
             "reason": f"event type {event_type} not handled"
         }
 
-    commit_sha = payload["after"]
+    commit_sha = payload.get("after", "")
+
+    # Ignore branch-deletion pushes (after is all zeros)
+    if re.fullmatch(r"0{40}", commit_sha):
+        conn.close()
+        return {"status": "ignored", "reason": "branch deletion push"}
+
+    # Ignore pushes to non-default branches
+    ref = payload.get("ref", "")
+    default_branch = None
+    repo_obj = payload.get("repository") or {}
+    if isinstance(repo_obj, dict):
+        default_branch = repo_obj.get("default_branch")
+    if default_branch and ref:
+        pushed_branch = ref.removeprefix("refs/heads/")
+        if pushed_branch != default_branch:
+            conn.close()
+            return {
+                "status": "ignored",
+                "reason": f"push to non-default branch '{pushed_branch}' (default: '{default_branch}')",
+            }
+
     commit_message = payload["head_commit"]["message"] if payload.get("head_commit") else ""
     pushed_at = datetime.now(timezone.utc).isoformat()
 
@@ -788,14 +843,14 @@ async def rollback_deployment_endpoint(
     reason: str | None = None,
 ):
     """Roll back to an exact historical deployment ID.
-    Requires authentication via X-Webhook-Secret or X-Admin-Secret header."""
+    Requires authentication via X-Webhook-Secret or X-Admin-Secret header.
+    ADMIN_SECRET must be set in the environment; there is no default."""
     auth_header = (
         request.headers.get("X-Webhook-Secret")
         or request.headers.get("X-Admin-Secret")
         or request.headers.get("Authorization", "").replace("Bearer ", "")
-        or request.query_params.get("secret", "")
     )
-    admin_secret = os.getenv("ADMIN_SECRET", "admin-devops-secret")
+    admin_secret = os.getenv("ADMIN_SECRET", "")
 
     conn = get_db()
     cur = conn.cursor()
@@ -812,14 +867,21 @@ async def rollback_deployment_endpoint(
     if not dep:
         raise HTTPException(status_code=404, detail=f"Deployment ID {deployment_id} not found")
 
-    is_authorized = (
-        (auth_header and hmac.compare_digest(auth_header, dep["webhook_secret"]))
-        or (auth_header and hmac.compare_digest(auth_header, admin_secret))
-    )
+    is_authorized = False
+    if auth_header:
+        if hmac.compare_digest(auth_header, dep["webhook_secret"]):
+            is_authorized = True
+        elif admin_secret and hmac.compare_digest(auth_header, admin_secret):
+            is_authorized = True
     if not is_authorized:
+        if not admin_secret:
+            raise HTTPException(
+                status_code=500,
+                detail="ADMIN_SECRET is not configured on the server; manual rollback is disabled",
+            )
         raise HTTPException(
             status_code=401,
-            detail="Unauthorized: valid X-Webhook-Secret or X-Admin-Secret required",
+            detail="Unauthorized: valid X-Webhook-Secret or X-Admin-Secret header required",
         )
 
     try:

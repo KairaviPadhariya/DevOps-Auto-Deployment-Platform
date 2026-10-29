@@ -71,7 +71,7 @@ def test_connect_registers_repo_and_push_hook(client, monkeypatch):
     assert data["repository_name"] == "widget"
     hook_call = webhook.requests.post.call_args
     assert hook_call.args[0] == "https://api.github.com/repos/acme/widget/hooks"
-    assert hook_call.kwargs["json"]["events"] == ["push"]
+    assert hook_call.kwargs["json"]["events"] == ["push", "workflow_run"]
     assert hook_call.kwargs["json"]["config"]["secret"] == data["webhook_secret"]
 
     conn = sqlite3.connect(db_path)

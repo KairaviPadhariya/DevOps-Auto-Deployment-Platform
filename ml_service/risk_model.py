@@ -77,6 +77,10 @@ class RiskModel:
         if not math.isfinite(probability) or not 0 <= probability <= 1:
             raise RuntimeError("model returned an invalid probability")
         risk = "low" if probability < self.low_risk_max else "medium" if probability < self.medium_risk_max else "high"
+
+        # FR15: compute per-feature contributions via leave-one-out perturbation
+        contributions = self._compute_contributions(row, probability, classes.index(1))
+
         return {
             "predicted_failure_probability": probability,
             "predicted_failure": probability >= self.threshold,
@@ -84,4 +88,34 @@ class RiskModel:
             "risk_level": risk,
             "model_version": self.model_version,
             "missing_features": [name for name in self.numeric if features.get(name) is None],
+            "contributions": contributions,
         }
+
+    def _compute_contributions(self, base_row: dict, base_probability: float,
+                               positive_class_index: int) -> dict:
+        """For each numeric feature, set it to null (median-imputed by the pipeline),
+        re-predict, and report delta = base_probability - perturbed_probability.
+        Positive delta means the feature INCREASED the risk.
+        Returns top 8 contributions by absolute magnitude."""
+        deltas = {}
+        for name in self.numeric:
+            original_value = base_row.get(name)
+            if original_value is None:
+                # Feature was already null, perturbation would be no-op
+                continue
+            perturbed = dict(base_row)
+            perturbed[name] = None
+            try:
+                probs = self.model.predict_proba(
+                    pd.DataFrame([perturbed], columns=self.feature_names)
+                )[0]
+                perturbed_prob = float(probs[positive_class_index])
+                if math.isfinite(perturbed_prob):
+                    deltas[name] = round(base_probability - perturbed_prob, 6)
+            except Exception:
+                continue
+
+        # Return top 8 by absolute magnitude
+        sorted_items = sorted(deltas.items(), key=lambda item: abs(item[1]), reverse=True)[:8]
+        return dict(sorted_items)
+

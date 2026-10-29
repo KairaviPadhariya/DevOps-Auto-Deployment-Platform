@@ -10,7 +10,12 @@ services:
     environment:
       - DB_PATH=/data/platform.db
       - GITHUB_WEBHOOK_SECRET=${GITHUB_WEBHOOK_SECRET:-changeme}
-      - ML_SERVICE_URL=http://ml-service:8002
+      - ML_SERVICE_URL=${ML_SERVICE_URL:-http://ml-service:8002}
+      - ADMIN_SECRET=${ADMIN_SECRET:?Set ADMIN_SECRET for manual rollback support}
+      - DEMO_MODE=${DEMO_MODE:-false}
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - PUBLIC_WEBHOOK_URL=${PUBLIC_WEBHOOK_URL:-}
+      - FALLBACK_RISK_SCORE=${FALLBACK_RISK_SCORE:-0.45}
     volumes:
       - ./db:/data
     depends_on:
@@ -23,10 +28,53 @@ services:
     volumes:
       - ./ml_service:/app
 
+  dashboard:
+    build: ./dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      - WEBHOOK_API_URL=http://webhook-service:8080
+      - DB_PATH=/data/platform.db
+      - PROMETHEUS_DASHBOARD_URL=http://localhost:19090
+      - ADMIN_SECRET=${ADMIN_SECRET:-}
+      - DEMO_MODE=${DEMO_MODE:-false}
+    volumes:
+      - ./db:/data:ro
+    depends_on:
+      - webhook-service
+
+  collector:
+    build:
+      context: .
+      dockerfile: monitoring_service/Dockerfile
+    command: ["python3", "monitoring_service/collector.py"]
+    environment:
+      - DB_PATH=/data/platform.db
+      - PROMETHEUS_URL=${PROMETHEUS_URL:-http://host.docker.internal:19090}
+      - POLL_INTERVAL_SEC=${POLL_INTERVAL_SEC:-5}
+    volumes:
+      - ./db:/data
+    depends_on:
+      - webhook-service
+
+  anomaly-detector:
+    build:
+      context: .
+      dockerfile: monitoring_service/Dockerfile
+    command: ["python3", "monitoring_service/anomaly_detector.py"]
+    environment:
+      - DB_PATH=/data/platform.db
+      - CHECK_INTERVAL_SEC=${CHECK_INTERVAL_SEC:-5}
+      - ANOMALY_MODE=${ANOMALY_MODE:-threshold}
+    volumes:
+      - ./db:/data
+    depends_on:
+      - webhook-service
+
   # Phase 4 (Week 6): Prometheus now runs INSIDE the Minikube cluster
   # (see k8s_manifests/monitoring/). Grafana stays in compose for easy
-  # access. Provisioning points at the Minikube Prometheus NodePort through
-  # Docker Desktop's host.docker.internal bridge.
+  # access. Provisioning reaches Minikube Prometheus through the host's
+  # kubectl port-forward on port 19090.
   grafana:
     image: grafana/grafana:latest
     ports:

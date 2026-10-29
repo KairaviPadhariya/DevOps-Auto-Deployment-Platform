@@ -229,7 +229,7 @@ class TestRollbackExecution:
             CREATE TABLE pipeline_runs (id INTEGER PRIMARY KEY, repository_id INTEGER);
             CREATE TABLE deployments (id INTEGER PRIMARY KEY, pipeline_run_id INTEGER, status TEXT, deployed_at TEXT, image_tag TEXT);
             CREATE TABLE metrics (id INTEGER PRIMARY KEY, deployment_id INTEGER, cpu_usage REAL, memory_usage REAL, error_rate REAL, latency_ms REAL, recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE rollback_events (id INTEGER PRIMARY KEY, deployment_id INTEGER, triggered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, trigger_type TEXT, triggered_by TEXT, reason TEXT);
+            CREATE TABLE rollback_events (id INTEGER PRIMARY KEY, deployment_id INTEGER, triggered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, trigger_type TEXT, triggered_by TEXT, reason TEXT, duration_sec REAL);
             
             INSERT INTO repositories VALUES (1, 'demo-app', 'demo-ns');
             INSERT INTO pipeline_runs VALUES (1, 1);
