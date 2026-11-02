@@ -15,7 +15,6 @@ services:
       - DEMO_MODE=${DEMO_MODE:-false}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
       - PUBLIC_WEBHOOK_URL=${PUBLIC_WEBHOOK_URL:-}
-      - FALLBACK_RISK_SCORE=${FALLBACK_RISK_SCORE:-0.45}
     volumes:
       - ./db:/data
     depends_on:
