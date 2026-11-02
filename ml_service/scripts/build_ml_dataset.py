@@ -71,7 +71,13 @@ def build() -> tuple[pd.DataFrame, dict]:
     runs["commit_hash"] = runs["commit_hash"].astype("string").str.strip().str.lower()
     git["commit_hash"] = git["commit_hash"].astype("string").str.strip().str.lower()
     runs["started_at"] = pd.to_datetime(runs["started_at"], errors="coerce", utc=True)
-    runs["updated_at"] = pd.to_datetime(runs.get("updated_at"), errors="coerce", utc=True)
+    if "updated_at" in runs.columns:
+        runs["updated_at"] = pd.to_datetime(
+            runs["updated_at"].astype("string"), errors="coerce", utc=True
+        )
+    else:
+        # `updated_at` is an optional completion-time proxy in some exports.
+        runs["updated_at"] = pd.Series(pd.NaT, index=runs.index, dtype="datetime64[ns, UTC]")
     git["committer_date"] = pd.to_datetime(git["committer_date"], errors="coerce", utc=True)
 
     identity = ["run_id", "run_attempt"]

@@ -29,15 +29,12 @@ WORKDIR = os.getenv("PIPELINE_WORKDIR", "/tmp/pipeline_runs")
 # simulates realistic numbers instead. Use this for the project review
 # before Minikube/Docker build integration (Phase 2) is finished — the
 # webhook receipt and DB writes remain real.
-DEMO_MODE = os.getenv("DEMO_MODE", "true").lower() == "true"
+DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 DEFAULT_ENVIRONMENT = os.getenv("DEPLOYMENT_ENVIRONMENT", "development")
 
 CLONE_TIMEOUT_SEC = int(os.getenv("CLONE_TIMEOUT_SEC", "300"))
 BUILD_TIMEOUT_SEC = int(os.getenv("BUILD_TIMEOUT_SEC", "900"))
 TEST_TIMEOUT_SEC = int(os.getenv("TEST_TIMEOUT_SEC", "180"))
-
-# Fallback risk score when ML service is unreachable
-FALLBACK_RISK_SCORE = float(os.getenv("FALLBACK_RISK_SCORE", "0.45"))
 
 # Same 8-char short SHA that images already built in Minikube use
 # (e.g. fastapi-example:b9b7282c).
@@ -270,115 +267,100 @@ def run_pipeline(run_id: int, environment: str | None = None):
 
 
 def _predict_deployment_risk(run, cur=None):
-    """Request an ML score for the push. Falls back to MEDIUM risk if ML is down."""
+    """Request a real model score; errors propagate so no fake score is stored."""
     base_url = os.getenv("ML_SERVICE_URL", "http://localhost:8002").rstrip("/")
-    try:
-        schema_response = requests.get(f"{base_url}/schema", timeout=5)
-        schema_response.raise_for_status()
-        schema = schema_response.json()
-        features: dict[str, str | int | float | None] = {
-            name: None for name in schema["numeric_features"]
-        }
-        features.update({name: "push" for name in schema["categorical_features"] if name == "event"})
+    schema_response = requests.get(f"{base_url}/schema", timeout=5)
+    schema_response.raise_for_status()
+    schema = schema_response.json()
+    features: dict[str, str | int | float | None] = {
+        name: None for name in schema["numeric_features"]
+    }
+    features.update({name: "push" for name in schema["categorical_features"] if name == "event"})
 
-        # Populate features from the stored pipeline_runs columns
-        message = run["commit_message"] or ""
-        if "commit_message_length" in features:
-            features["commit_message_length"] = len(message)
-        if "files_changed" in features and run["files_changed"] is not None:
-            features["files_changed"] = run["files_changed"]
-        if "insertions" in features and run["lines_added"] is not None:
-            features["insertions"] = run["lines_added"]
-        if "deletions" in features and run["lines_deleted"] is not None:
-            features["deletions"] = run["lines_deleted"]
-        if "total_lines_changed" in features:
-            added = run["lines_added"] or 0
-            deleted = run["lines_deleted"] or 0
-            features["total_lines_changed"] = added + deleted
+    # Populate features from the stored pipeline_runs columns
+    message = run["commit_message"] or ""
+    if "commit_message_length" in features:
+        features["commit_message_length"] = len(message)
+    if "files_changed" in features and run["files_changed"] is not None:
+        features["files_changed"] = run["files_changed"]
+    if "insertions" in features and run["lines_added"] is not None:
+        features["insertions"] = run["lines_added"]
+    if "deletions" in features and run["lines_deleted"] is not None:
+        features["deletions"] = run["lines_deleted"]
+    if "total_lines_changed" in features:
+        added = run["lines_added"] or 0
+        deleted = run["lines_deleted"] or 0
+        features["total_lines_changed"] = added + deleted
 
-        # Extract stored feature vector from risk_explanation if available
-        explanation = run["risk_explanation"]
-        if explanation:
-            try:
-                expl = json.loads(explanation)
-                if isinstance(expl, dict) and "features" in expl:
-                    stored = expl["features"]
-                    for k, v in stored.items():
-                        if k in features:
-                            features[k] = v
-            except (ValueError, TypeError):
-                pass
-
-        # Query historical pipeline data for this repo
-        if cur is not None:
-            try:
-                repo_id = run["repository_id"]
-                row = cur.execute(
-                    "SELECT COUNT(*) AS cnt FROM pipeline_runs WHERE repository_id = ? AND build_status = 'failed' AND id < ?",
-                    (repo_id, run["id"]),
-                ).fetchone()
-                if "previous_workflow_failure_count" in features:
-                    features["previous_workflow_failure_count"] = row["cnt"] if row else 0
-                row = cur.execute(
-                    "SELECT COUNT(*) AS cnt FROM pipeline_runs WHERE repository_id = ? AND build_status = 'passed' AND id < ?",
-                    (repo_id, run["id"]),
-                ).fetchone()
-                if "previous_workflow_success_count" in features:
-                    features["previous_workflow_success_count"] = row["cnt"] if row else 0
-            except Exception:
-                pass
-
-        # Push hour and weekday
+    # Extract stored feature vector from risk_explanation if available
+    explanation = run["risk_explanation"]
+    if explanation:
         try:
-            pushed = run["pushed_at"]
-            if pushed:
-                dt = datetime.fromisoformat(pushed.replace("Z", "+00:00"))
-                if "push_hour" in features:
-                    features["push_hour"] = dt.hour
-                if "push_weekday" in features:
-                    features["push_weekday"] = dt.weekday()
+            expl = json.loads(explanation)
+            if isinstance(expl, dict) and "features" in expl:
+                stored = expl["features"]
+                for k, v in stored.items():
+                    if k in features:
+                        features[k] = v
         except (ValueError, TypeError):
             pass
 
-        response = requests.post(
-            f"{base_url}/predict-risk",
-            data=json.dumps({"features": features}),
-            headers={"Content-Type": "application/json"},
-            timeout=10,
-        )
-        response.raise_for_status()
-        result = response.json()
-        probability = float(result["predicted_failure_probability"])
-        if not math.isfinite(probability) or not 0 <= probability <= 1:
-            raise ValueError("ML service returned an invalid failure probability")
-        threshold = float(result["classification_threshold"])
-        if not math.isfinite(threshold) or not 0 <= threshold <= 1:
-            raise ValueError("ML service returned an invalid classification threshold")
-        return {"probability": probability, "threshold": threshold,
-                "predicted_failure": probability >= threshold,
-                "risk_level": result.get("risk_level"), "model_version": result.get("model_version"),
-                "features": features, "decision": "allow" if probability < threshold else "blocked",
-                "contributions": result.get("contributions")}
+    # Query historical pipeline data for this repo
+    if cur is not None:
+        try:
+            repo_id = run["repository_id"]
+            row = cur.execute(
+                "SELECT COUNT(*) AS cnt FROM pipeline_runs WHERE repository_id = ? AND build_status = 'failed' AND id < ?",
+                (repo_id, run["id"]),
+            ).fetchone()
+            if "previous_workflow_failure_count" in features:
+                features["previous_workflow_failure_count"] = row["cnt"] if row else 0
+            row = cur.execute(
+                "SELECT COUNT(*) AS cnt FROM pipeline_runs WHERE repository_id = ? AND build_status = 'passed' AND id < ?",
+                (repo_id, run["id"]),
+            ).fetchone()
+            if "previous_workflow_success_count" in features:
+                features["previous_workflow_success_count"] = row["cnt"] if row else 0
+        except Exception:
+            pass
 
-    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError, ConnectionError) as exc:
-        # NFR Reliability: ML-down fallback
-        print(f"[PIPELINE] ML service unavailable ({exc}), using fallback score {FALLBACK_RISK_SCORE}")
-        threshold = float(os.getenv("FALLBACK_RISK_THRESHOLD", "0.7"))
-        risk_level = "medium"
-        if FALLBACK_RISK_SCORE < 0.3:
-            risk_level = "low"
-        elif FALLBACK_RISK_SCORE >= 0.6:
-            risk_level = "high"
-        return {
-            "probability": FALLBACK_RISK_SCORE,
-            "threshold": threshold,
-            "predicted_failure": FALLBACK_RISK_SCORE >= threshold,
-            "risk_level": risk_level,
-            "model_version": None,
-            "features": {},
-            "decision": "allow" if FALLBACK_RISK_SCORE < threshold else "blocked",
-            "ml_unavailable_fallback": True,
-        }
+    # Push hour and weekday
+    try:
+        pushed = run["pushed_at"]
+        if pushed:
+            dt = datetime.fromisoformat(pushed.replace("Z", "+00:00"))
+            if "push_hour" in features:
+                features["push_hour"] = dt.hour
+            if "push_weekday" in features:
+                features["push_weekday"] = dt.weekday()
+    except (ValueError, TypeError):
+        pass
+
+    response = requests.post(
+        f"{base_url}/predict-risk",
+        data=json.dumps({"features": features}),
+        headers={"Content-Type": "application/json"},
+        timeout=10,
+    )
+    response.raise_for_status()
+    result = response.json()
+    if not isinstance(result, dict):
+        raise ValueError("ML service response must be an object")
+    probability = float(result["predicted_failure_probability"])
+    if not math.isfinite(probability) or not 0 <= probability <= 1:
+        raise ValueError("ML service returned an invalid failure probability")
+    threshold = float(result["classification_threshold"])
+    if not math.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError("ML service returned an invalid classification threshold")
+    if not isinstance(result.get("predicted_failure"), bool):
+        raise ValueError("ML service response is missing a boolean predicted_failure")
+    if not isinstance(result.get("model_version"), str) or not result["model_version"].strip():
+        raise ValueError("ML service response is missing model_version")
+    return {"probability": probability, "threshold": threshold,
+            "predicted_failure": result["predicted_failure"],
+            "risk_level": result.get("risk_level"), "model_version": result.get("model_version"),
+            "features": features, "decision": "allow" if probability < threshold else "blocked",
+            "contributions": result.get("contributions")}
 
 
 def _real_build_and_test(cur, run, run_id, repo_dir):
