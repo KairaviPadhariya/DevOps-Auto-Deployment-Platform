@@ -92,6 +92,43 @@ read-only mode and uses the repository selector in the sidebar to filter runs,
 deployments, rollback history, and the risk-score chart. To use another
 SQLite database, update the dashboard service's `DB_PATH` in Compose.
 
+For real Kubernetes deployments and rollbacks initiated from the dashboard,
+run the webhook API on the host so it can use the host's `kubectl` and Minikube
+credentials. The API container does not include those host tools or credentials.
+Keep the dashboard and ML service in Compose, but stop the webhook container:
+
+```bash
+docker compose stop webhook-service
+```
+
+In a terminal from the repository root, install the API requirements and run
+the webhook API with the same `ADMIN_SECRET` used by the dashboard:
+
+```bash
+python3 -m pip install -r webhook_service/requirements.txt
+export ADMIN_SECRET='your-admin-secret'
+export GITHUB_WEBHOOK_SECRET='your-webhook-secret'
+export DB_PATH="$PWD/db/platform.db"
+export ML_SERVICE_URL=http://localhost:8002
+export DEMO_MODE=false
+python3 -m uvicorn webhook_service.app:app --host 0.0.0.0 --port 8001
+```
+
+In a second terminal, point the containerized dashboard to the host API and
+recreate only the dashboard container:
+
+```bash
+export ADMIN_SECRET='your-admin-secret'
+export WEBHOOK_API_URL=http://host.docker.internal:8001
+docker compose up -d --no-deps dashboard
+```
+
+Keep the host API running while using the dashboard. Rollbacks appear under
+**Deployments & rollbacks → Rollback history** after Kubernetes confirms the
+requested image rollout is healthy. For a database-only demonstration without
+changing Kubernetes, set `DEMO_MODE=true` on the webhook API; this records a
+simulated rollback and must not be mistaken for a real cluster rollback.
+
 ## 7. Open Grafana project dashboards
 Start Minikube's monitoring resources from the project root:
 ```bash

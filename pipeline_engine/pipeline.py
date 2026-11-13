@@ -716,9 +716,11 @@ def rollback_to_deployment(
     """Exact-version rollback to a specific deployment ID.
 
     Validates the target (exists, was once live, immutable tag, matching
-    env/repo), makes sure the image exists, sets it on the Kubernetes
-    Deployment, waits for a healthy rollout, and only then updates the DB and
-    records the rollback event. A failed rollback never touches the DB."""
+    env/repo), sets the image on the Kubernetes Deployment, waits for a
+    healthy rollout, and only then updates the DB and records the rollback
+    event. Kubernetes is authoritative for image availability because images
+    may be cached by the cluster runtime rather than the host Docker daemon.
+    A failed rollback never touches the DB."""
     conn = sqlite3.connect(db_path or DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
@@ -777,8 +779,6 @@ def rollback_to_deployment(
             time.sleep(0.5)
         else:
             print(f"[ROLLBACK] Real rollback to deployment {deployment_id} ({image_tag})")
-            if not k8s_deploy.check_image_available(image_tag, _get_docker_env()):
-                raise RuntimeError(f"Image '{image_tag}' is not available in Docker. Cannot roll back.")
             # rollback_to_image waits for the rollout and checks pod health,
             # and raises if either fails.
             k8s_deploy.rollback_to_image(namespace, k8s_app, image_tag)

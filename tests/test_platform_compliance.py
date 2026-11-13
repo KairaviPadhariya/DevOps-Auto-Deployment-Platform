@@ -535,6 +535,31 @@ class TestRollbackToDeployment:
         conn.close()
         assert event["trigger_type"] == "manual_api"
 
+    def test_real_rollback_uses_kubernetes_for_image_availability(self, tmp_path, monkeypatch):
+        from pipeline_engine.pipeline import rollback_to_deployment
+        db_file = self._setup_db(tmp_path)
+        rollback_calls = []
+
+        def unexpected_host_image_check(*args):
+            raise AssertionError("host Docker check must not run")
+
+        monkeypatch.setattr("pipeline_engine.pipeline.DEMO_MODE", False)
+        monkeypatch.setattr(
+            "pipeline_engine.pipeline.k8s_deploy.check_image_available",
+            unexpected_host_image_check,
+        )
+        monkeypatch.setattr(
+            "pipeline_engine.pipeline.k8s_deploy.rollback_to_image",
+            lambda namespace, app_name, image_tag: rollback_calls.append(
+                (namespace, app_name, image_tag)
+            ),
+        )
+
+        result = rollback_to_deployment(1, db_path=db_file, triggered_by="manual_api")
+
+        assert result["status"] == "success"
+        assert rollback_calls == [("app-ns", "app", "app:abc12345")]
+
     def test_rollback_rejects_never_live_deployment(self, tmp_path, monkeypatch):
         from pipeline_engine.pipeline import rollback_to_deployment
         db_file = self._setup_db(tmp_path)

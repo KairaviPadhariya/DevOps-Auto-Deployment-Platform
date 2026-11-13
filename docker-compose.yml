@@ -32,7 +32,7 @@ services:
     ports:
       - "8501:8501"
     environment:
-      - WEBHOOK_API_URL=http://webhook-service:8080
+      - WEBHOOK_API_URL=${WEBHOOK_API_URL:-http://webhook-service:8080}
       - DB_PATH=/data/platform.db
       - PROMETHEUS_DASHBOARD_URL=http://localhost:19090
       - ADMIN_SECRET=${ADMIN_SECRET:-}
