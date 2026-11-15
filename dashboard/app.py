@@ -216,7 +216,11 @@ connect_tab, deploy_tab, metrics_tab, history_tab = st.tabs(
 with connect_tab:
     st.subheader("Connect repository")
     with st.form("connect_repo", clear_on_submit=False):
-        github_url = st.text_input("GitHub repository URL", placeholder="https://github.com/owner/repo")
+        github_url = st.text_input(
+            "GitHub repository URL",
+            placeholder="https://github.com/owner/repo",
+            autocomplete="url",
+        )
         submitted = st.form_submit_button("Connect", type="primary")
     if submitted:
         if not github_url.strip():
@@ -247,6 +251,7 @@ with deploy_tab:
             try:
                 result = api_post(f"/repositories/{repo_id}/deploy")
                 st.session_state["focus_run_id"] = result.get("pipeline_run_id")
+                st.session_state["pending_run_selection"] = result.get("pipeline_run_id")
                 runs.clear()
                 st.rerun()
             except requests.RequestException as exc:
@@ -267,6 +272,15 @@ with deploy_tab:
                 f"Run #{r['id']} · {short_sha(r.get('commit_sha'))} · {r.get('build_status') or 'unknown'}"
                 + (" · selected" if r.get("id") == focus else ""): r for r in run_list
             }
+            pending_run_id = st.session_state.get("pending_run_selection")
+            if pending_run_id is not None:
+                pending_label = next(
+                    (label for label, item in labels.items() if item.get("id") == pending_run_id),
+                    None,
+                )
+                if pending_label is not None:
+                    st.session_state[f"run_choice_{repo_id}"] = pending_label
+                    st.session_state.pop("pending_run_selection", None)
             selected_label = st.selectbox("Run", list(labels), key=f"run_choice_{repo_id}")
             run = labels[selected_label]
             if str(run.get("build_status", "")).lower() in {"pending", "running"}:
