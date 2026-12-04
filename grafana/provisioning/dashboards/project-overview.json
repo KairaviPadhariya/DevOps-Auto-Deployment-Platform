@@ -5,7 +5,7 @@
   "tags": ["predictive-auto-deploy", "kubernetes"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "15s",
   "time": { "from": "now-1h", "to": "now" },
   "templating": {
@@ -35,7 +35,7 @@
       "description": "CPU cores used by containers in the selected namespace.",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "targets": [{ "expr": "sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",container!=\"\",container!=\"POD\"}[5m]))", "legendFormat": "{{namespace}} / {{pod}} / {{container}}", "refId": "A" }],
+      "targets": [{ "expr": "sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",pod!=\"\"}[5m]))", "legendFormat": "{{namespace}} / {{pod}}", "refId": "A" }],
       "fieldConfig": { "defaults": { "unit": "cores", "min": 0 }, "overrides": [] },
       "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } }
     },
@@ -46,7 +46,7 @@
       "description": "Current container working-set memory in bytes.",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "targets": [{ "expr": "sum by (namespace, pod, container) (container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\",container!=\"POD\"})", "legendFormat": "{{namespace}} / {{pod}} / {{container}}", "refId": "A" }],
+      "targets": [{ "expr": "sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"$namespace\",pod!=\"\"})", "legendFormat": "{{namespace}} / {{pod}}", "refId": "A" }],
       "fieldConfig": { "defaults": { "unit": "bytes", "min": 0 }, "overrides": [] },
       "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } }
     },
@@ -68,7 +68,7 @@
       "description": "Share of HTTP requests with a 5xx status code.",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
-      "targets": [{ "expr": "sum by (namespace, job) (rate(http_requests_total{namespace=~\"$namespace\",status=~\"5..\"}[5m])) / clamp_min(sum by (namespace, job) (rate(http_requests_total{namespace=~\"$namespace\"}[5m])), 1e-9)", "legendFormat": "{{namespace}} / {{job}}", "refId": "A" }],
+      "targets": [{ "expr": "(sum by (namespace, job) (rate(http_requests_total{namespace=~\"$namespace\",status=~\"5..\"}[5m])) or on (namespace, job) (0 * sum by (namespace, job) (rate(http_requests_total{namespace=~\"$namespace\"}[5m])))) / clamp_min(sum by (namespace, job) (rate(http_requests_total{namespace=~\"$namespace\"}[5m])), 1e-9)", "legendFormat": "{{namespace}} / {{job}}", "refId": "A" }],
       "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] },
       "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } }
     },
