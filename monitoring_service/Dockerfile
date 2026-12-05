@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.14.10-slim
 WORKDIR /app
 COPY monitoring_service/requirements.txt monitoring_service/requirements.txt
 COPY pipeline_engine/ pipeline_engine/

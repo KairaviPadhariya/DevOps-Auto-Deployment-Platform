@@ -346,6 +346,11 @@ def group_masks(frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check-only", action="store_true", help="run and save leakage/timing checks without training")
+    parser.add_argument(
+        "--reuse-verified-audit",
+        action="store_true",
+        help="reuse the saved passing audit when its recorded dataset hash still matches",
+    )
     args = parser.parse_args()
     if not DATASET_FILE.is_file():
         raise FileNotFoundError(f"Missing completed dataset: {DATASET_FILE}")
@@ -359,7 +364,26 @@ def main() -> None:
         frame["commit_message_length"] = pd.to_numeric(frame["commit_message"].astype("string").str.len(), errors="coerce")
 
     # Leakage and timing checks are written before any estimator is fitted.
-    checks = verify_dataset_and_timing(frame)
+    # The raw source exports are sometimes not retained after producing a
+    # validated dataset. In that case, reuse the prior audit only when the
+    # dataset is byte-for-byte identical to the one recorded with that audit.
+    if args.reuse_verified_audit:
+        prior_metrics = json.loads((MODEL_DIR / "model_metrics.json").read_text(encoding="utf-8"))
+        checks = json.loads((MODEL_DIR / "feature_timing_leakage_report.json").read_text(encoding="utf-8"))
+        dataset_sha256 = hashlib.sha256(DATASET_FILE.read_bytes()).hexdigest()
+        _require(checks.get("status") == "passed", "saved feature/timing audit did not pass")
+        _require(
+            dataset_sha256 == prior_metrics.get("dataset", {}).get("sha256"),
+            "labelled dataset hash differs from the dataset recorded with the prior model",
+        )
+        _require(
+            int(checks.get("dataset_rows", -1)) == len(frame)
+            == int(prior_metrics.get("dataset", {}).get("rows", -2)),
+            "saved audit row count differs from the labelled dataset",
+        )
+        print("Reusing the previously passed timing/leakage audit for the unchanged dataset.")
+    else:
+        checks = verify_dataset_and_timing(frame)
     (MODEL_DIR / "feature_timing_leakage_report.json").write_text(json.dumps(checks, indent=2), encoding="utf-8")
     print("Pre-training timing/leakage checks passed.")
     if args.check_only:

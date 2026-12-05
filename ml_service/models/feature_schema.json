@@ -136,7 +136,7 @@
     "workflow_name"
   ],
   "model_selection": {
-    "selected_model": "random_forest",
+    "selected_model": "logistic_regression",
     "criterion": "temporal validation average precision",
     "threshold_reported": 0.5
   },
@@ -214,9 +214,9 @@
     }
   },
   "software": {
-    "scikit_learn": "1.5.2",
-    "pandas": "2.3.3",
-    "numpy": "2.5.4",
+    "scikit_learn": "1.9.1",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
     "joblib": "1.6.0"
   }
 }

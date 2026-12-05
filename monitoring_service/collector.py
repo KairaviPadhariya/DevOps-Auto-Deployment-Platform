@@ -6,12 +6,9 @@ dashboard and the anomaly detector both have data to work from.
 
 Run: python monitoring_service/collector.py
 
-Requires:
-  - Prometheus running inside Minikube (see k8s_manifests/monitoring/).
-  - Set PROMETHEUS_URL to the Minikube NodePort URL:
-      export PROMETHEUS_URL=$(minikube service prometheus -n monitoring --url)
-    The default http://localhost:9090 only works if you have a port-forward
-    or are running this script inside the cluster.
+Requires a reachable Prometheus server. Docker Compose sets PROMETHEUS_URL to
+the local Prometheus service; when run on the host, the default is
+http://localhost:9090.
 """
 import logging
 import os

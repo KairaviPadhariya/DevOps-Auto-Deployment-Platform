@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
-import subprocess
 import time
 from pathlib import Path
 
@@ -85,16 +84,7 @@ def deployment_rows() -> list[dict]:
 
 def prometheus_url() -> str:
     configured = os.getenv("PROMETHEUS_DASHBOARD_URL")
-    if configured:
-        return configured
-    try:
-        ip = subprocess.run(["minikube", "ip"], capture_output=True, text=True,
-                            timeout=1, check=True).stdout.strip()
-        if ip:
-            return f"http://{ip}:30090"
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return "http://localhost:9090"
+    return configured or "http://localhost:9090"
 
 
 def short_sha(value) -> str:

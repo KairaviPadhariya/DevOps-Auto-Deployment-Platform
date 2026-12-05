@@ -7,7 +7,7 @@ deployment; GitHub `workflow_run` predictions are also available for outcome
 tracking.
 
 ## Prerequisites
-- Python 3.11+
+- Python 3.14.10
 - Docker Desktop (with Docker Compose)
 - Minikube or k3s (for Phase 2 onward — not required to run Phase 1)
 - A GitHub repo with a Dockerfile, to test against
@@ -23,17 +23,17 @@ Open two PowerShell terminals from the repository root.
 Terminal 1 — ML service (install dependencies once; do not retrain for serving):
 ```powershell
 cd ml_service
-py -m pip install -r requirements.txt
-uvicorn app:app --reload --port 8002
+.\.venv314\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv314\Scripts\python.exe -m uvicorn app:app --reload --port 8002
 ```
 
 Terminal 2 — webhook service:
 ```powershell
 cd webhook_service
-py -m pip install -r requirements.txt
+.\.venv314\Scripts\python.exe -m pip install -r requirements.txt
 $env:GITHUB_WEBHOOK_SECRET = "your_secret_here"
 $env:DB_PATH = "../db/platform.db"
-uvicorn app:app --reload --port 8001
+.\.venv314\Scripts\python.exe -m uvicorn app:app --reload --port 8001
 ```
 Existing database files get the prediction table created
 when the first workflow-run event arrives.
@@ -129,39 +129,22 @@ requested image rollout is healthy. For a database-only demonstration without
 changing Kubernetes, set `DEMO_MODE=true` on the webhook API; this records a
 simulated rollback and must not be mistaken for a real cluster rollback.
 
-## 7. Open Grafana project dashboards
-Start Minikube's monitoring resources from the project root:
-```bash
-minikube start
-kubectl apply -f k8s_manifests/monitoring/
+## 7. Run Grafana and Prometheus locally
+Set the required webhook admin secret, then start the local services from the
+repository root:
+```powershell
+$env:ADMIN_SECRET = "your-admin-secret"
+docker compose up --build -d webhook-service ml-service dashboard prometheus grafana collector
 ```
-In a separate terminal, keep Prometheus port-forwarding active:
-```bash
-kubectl port-forward -n monitoring svc/prometheus 19090:9090
-```
-Start the API, ML service, Streamlit dashboard, and Grafana in another terminal:
-```bash
-docker compose up --build -d webhook-service ml-service dashboard grafana
-```
-If you have a locally started webhook server holding port 8001, stop it before
-starting the Compose services. Find its PID with `lsof -nP -iTCP:8001 -sTCP:LISTEN`
-and stop that process with `kill <PID>`.
-This runs each Python component with its own container dependencies, avoiding
-conflicts between the FastAPI and Streamlit dependency versions. The dashboard
-reads the shared SQLite DB read-only and reaches the API over the Compose network.
 
-Open `http://localhost:3000` and sign in with `admin` / `admin` (change the
-password for non-demo use). Grafana provisions the Prometheus datasource and
-the **Predictive Auto-Deploy** dashboard automatically. The dashboard has a
-`namespace` selector and panels for container CPU, memory working set, HTTP
-request rate, 5xx error ratio, p95 latency, and target availability (`up`).
-Open the dashboard directly at
+Open Prometheus at `http://localhost:9090` and Grafana at `http://localhost:3000`.
+Grafana signs in with `admin` / `admin` for this local demo and provisions its
+Prometheus datasource and the **Predictive Auto-Deploy** dashboard automatically.
+The dashboard is also available directly at
 `http://localhost:3000/d/predictive-auto-deploy-overview/predictive-auto-deploy`.
-
-Grafana's provisioned datasource uses `http://host.docker.internal:19090` to
-reach that port-forward from Docker Desktop. Keep the port-forward terminal
-running while using Grafana. Prometheus is available directly at
-`http://localhost:19090`.
+The local Prometheus config scrapes the webhook service and Prometheus itself.
+The Kubernetes manifests remain available for collecting Kubernetes pod and
+container metrics when you want to monitor a Minikube cluster.
 
 ## Model monitoring notes
 1. Review gated pipeline decisions against completed outcomes before changing
